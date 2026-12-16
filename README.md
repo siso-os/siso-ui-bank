@@ -1,5 +1,8 @@
 # siso-ui-bank
 
+[![CI](https://github.com/siso-os/siso-ui-bank/actions/workflows/ci.yml/badge.svg)](https://github.com/siso-os/siso-ui-bank/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+
 Business UI from three tiny JSON files. Zero runtime dependencies, Node >= 22.18 (native `.ts`).
 
 ```
