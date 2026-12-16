@@ -1,0 +1,80 @@
+{
+  "schema": "siso.spell/1",
+  "id": "ui-sorcery",
+  "title": "Design DNA and Crucible visual tournament",
+  "school": "transmutation",
+  "tier": "T1-ritual",
+  "version": "1.2.0",
+  "reviewBy": "2027-03-14",
+  "invocation": {
+    "auto": false,
+    "disableModelInvocation": true,
+    "triggers": [
+      "extract design DNA",
+      "screen visual tournament",
+      "verify UI craft"
+    ],
+    "maxActivePeers": 1
+  },
+  "mana": {
+    "maxTokens": 3000,
+    "targetCastMs": 180000,
+    "preferredModelClass": "none"
+  },
+  "reagents": {
+    "binaries": [
+      "node",
+      "npm",
+      "chrome"
+    ],
+    "paths": [
+      "bin/ui-dna-extract.ts",
+      "bin/ui-tournament.ts",
+      "bin/run-crucible.ts"
+    ],
+    "schemas": [
+      "siso.spell/1",
+      "siso.ui-bank.crucible/1"
+    ],
+    "forbids": [
+      "runtime-dependencies",
+      "client-data",
+      "uncalibrated-model-decisions"
+    ]
+  },
+  "counterspell": {
+    "machineGate": "bin/run-crucible.ts",
+    "falsifierCmd": "npm run crucible:examples",
+    "exitContract": "0=pass,1=falsified,2=unmeasurable",
+    "realArtifactTier": "browser"
+  },
+  "ablation": {
+    "status": "untested",
+    "receiptPath": null,
+    "deltaPassRatePp": null,
+    "deltaCostPct": null
+  },
+  "lineage": {
+    "peopleGraphIds": [
+      "emil-kowalski",
+      "rauno-freiberg"
+    ],
+    "upstreamRepo": null,
+    "upstreamCommit": null,
+    "license": "MIT"
+  },
+  "evolution": {
+    "aftercastSubSpell": "spell-evolve",
+    "autoEvolve": true,
+    "maxLinesHardCap": 90,
+    "promotionPolicy": "ablation-gated",
+    "recursionDepthLimit": 0
+  },
+  "godQuestionIds": [
+    "GQ-023",
+    "GQ-B09-001",
+    "GQ-B09-061"
+  ],
+  "compilesToCantrip": false,
+  "spellSha256": "56472180775e6b94adc53aefdcb3519ab883f9f5240794f59845a5212db4167b"
+}
