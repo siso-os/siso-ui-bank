@@ -5,7 +5,7 @@ import { formatIsoDate, isIsoDate } from "./date.core.ts";
 
 export const FIELD_KINDS = ["string", "int", "money_minor", "date", "enum", "boolean", "ref"] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
-export const INT_UNITS = ["count", "bp", "minutes"] as const;
+export const INT_UNITS = ["count", "bp", "minutes", "micros"] as const;
 export type IntUnit = (typeof INT_UNITS)[number];
 export const TEXT_FORMATS = ["text", "long", "email"] as const;
 export type TextFormat = (typeof TEXT_FORMATS)[number];
@@ -101,7 +101,7 @@ export function parseCell(f: FieldDef, raw: unknown): CellValue {
 export function formatCell(f: FieldDef, v: CellValue): string {
   if (v === null || v === "") return "—";
   if (f.kind === "money_minor" && typeof v === "bigint") return formatMinor(v as MinorUnits, currencyOf(f));
-  if (f.kind === "int" && typeof v === "number") return f.unit === "bp" ? formatBasisPoints(BigInt(v)) : f.unit === "minutes" ? `${v} min` : groupInt(v);
+  if (f.kind === "int" && typeof v === "number") return f.unit === "bp" ? formatBasisPoints(BigInt(v)) : f.unit === "minutes" ? `${v} min` : f.unit === "micros" ? formatMicros(v) : groupInt(v);
   if (f.kind === "date" && isIsoDate(v)) return formatIsoDate(v);
   if (f.kind === "boolean") return v === true ? "Yes" : "No";
   if (f.kind === "enum" && typeof v === "string") return titleCase(v);
@@ -112,6 +112,14 @@ const groupInt = (n: number): string => {
   const s = Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return n < 0 ? `-${s}` : s;
 };
+
+/** A `_micros` int (millionths, e.g. USD per 1M tokens) as exact fixed-point text: 75000 -> "0.075". */
+export function formatMicros(n: number): string {
+  const abs = Math.abs(n);
+  const whole = groupInt(Math.trunc(abs / 1_000_000));
+  const frac = (abs % 1_000_000).toString().padStart(6, "0").replace(/0+$/, "");
+  return `${n < 0 ? "-" : ""}${whole}${frac === "" ? "" : `.${frac}`}`;
+}
 
 /** Plain machine text for a cell (CSV export, edit drafts, data attributes). Money is exact major units. */
 export function plainCell(f: FieldDef, v: CellValue): string {

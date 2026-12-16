@@ -23,22 +23,25 @@ const editJson = (files: GenomeFiles, name: string, edit: (v: Record<string, unk
   return relock({ ...files, [name]: JSON.stringify(rec) });
 };
 
-describe("genome: the three example apps are complete, locked, twin-mode genomes", () => {
-  it("every examples/* app passes genome check (all screens bank-screen, honest, compiled by the real compiler)", () => {
+describe("genome: the example apps are complete, locked, twin-mode genomes", () => {
+  it("every examples/* app passes genome check (honest claims, compiled by the real compiler)", () => {
     const dirs = exampleDirs();
-    assert.equal(dirs.length, 3);
+    assert.equal(dirs.length, 4);
     for (const d of dirs) {
       const r = checkGenome(readGenome(d));
       assert.deepEqual(r.issues, [], d);
       assert.equal(r.ok, true);
       assert.equal(r.mode, "twin", "The Demo IS Genome v0: zero-cost twin mode");
-      assert.ok(r.screens.length >= 3 && r.screens.every((s) => s.class === "bank-screen" && s.module !== ""), d);
+      if (d.endsWith("siso-bench")) {
+        // The real Labs screen: its escape slots (leader cards, chart views) are 23% of the hand-written screen.
+        assert.deepEqual(r.screens.map((s) => [s.id, s.claim, s.class]), [["leaderboard", "hybrid", "hybrid"]], d);
+      } else assert.ok(r.screens.length >= 3 && r.screens.every((s) => s.class === "bank-screen" && s.module !== ""), d);
       assert.match(r.digest, /^[0-9a-f]{64}$/);
     }
   });
-  it("the CLI agrees (exit 0, 3/3 ok)", async () => {
+  it("the CLI agrees (exit 0, 4/4 ok)", async () => {
     const out = await run(process.execPath, [join(ROOT, "bin", "genome.ts"), "check"]);
-    assert.match(out.stdout, /genome: 3\/3 ok/);
+    assert.match(out.stdout, /genome: 4\/4 ok/);
   });
   it("the digest is content-addressed and stable", () => {
     assert.equal(checkGenome(agency()).digest, checkGenome(agency()).digest);

@@ -1,0 +1,17 @@
+{
+  "$schema": "siso.screen/1",
+  "id": "leaderboard",
+  "title": "Models, measured.",
+  "organ": "record-table",
+  "entity": "model",
+  "capability": "model:list",
+  "columns": ["name", "creator", "provider", "context_tokens", "input_usd_micros", "output_usd_micros", "eci_micros", "gpqa_bp", "arc_agi_2_bp", "open_weights", "reasoning", "tool_call"],
+  "labels": {
+    "provider": "Price provider", "context_tokens": "Context", "input_usd_micros": "Input $/M", "output_usd_micros": "Output $/M",
+    "eci_micros": "Epoch ECI", "gpqa_bp": "GPQA diamond", "arc_agi_2_bp": "ARC-AGI-2", "tool_call": "Tool call"
+  },
+  "escapeSlots": [
+    { "id": "best-strip", "region": "header", "component": "BestStrip", "note": "Best-for-X leader cards: cheapest, longest context, fastest, best open, newest, best value" },
+    { "id": "chart-views", "region": "aside", "component": "ChartViews", "note": "Bar and scatter views of the same filtered rows" }
+  ]
+}

@@ -31,7 +31,11 @@ function tsType(f: FieldDef): string {
 }
 
 const ref = (f: FieldDef): string => `F[${lit(f.key)}]`;
-const refs = (fs: readonly FieldDef[]): string => `[${fs.map(ref).join(", ")}]`;
+/** A field reference; a per-screen label override (spec `labels`) is spread over the EDG field. */
+const refs = (fs: readonly FieldDef[], s?: ResolvedScreen): string => `[${fs.map((f) => {
+  const base = s?.entity.fields.find((e) => e.key === f.key);
+  return base === undefined || base.label === f.label ? ref(f) : `{ ...${ref(f)}, label: ${lit(f.label)} }`;
+}).join(", ")}]`;
 
 function header(s: ResolvedScreen, edg: Edg, dna: DesignDna, organImports: readonly string[], organTypes: readonly string[], reactImports: readonly string[], extra: { readonly values?: readonly string[]; readonly types?: readonly string[] } = {}): string {
   const name = pascal(s.spec.id);
@@ -100,7 +104,7 @@ function actionBar(): string {
 function recordTable(s: ResolvedScreen, edg: Edg, dna: DesignDna): string {
   const name = pascal(s.spec.id);
   return `${header(s, edg, dna, ["actionStates", "createTable", "editRequest", "exportCsv", "reduceTable", "visibleRows"], ["NavKey", "TableEvent", "TableState"], ["use", "useState"])}
-const COLUMNS: readonly FieldDef[] = ${refs(s.columns)};
+const COLUMNS: readonly FieldDef[] = ${refs(s.columns, s)};
 const EDITABLE: readonly string[] = ${JSON.stringify(s.editable)};
 const NAV_KEYS: readonly NavKey[] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Escape"];
 const asNavKey = (key: string): NavKey | null => NAV_KEYS.find((k) => k === key) ?? null;
@@ -173,7 +177,7 @@ function ledger(s: ResolvedScreen, edg: Edg, dna: DesignDna): string {
   return `${header(s, edg, dna, ["actionStates", "amountOf", "createLedger", "isSealed", "reconcile", "reduceLedger", "rollup", "statusCounts", "totals", "visibleEntries"], ["LedgerBinding", "LedgerState", "Period"], ["use", "useState"], { values: ["formatMinor", "parseCurrency"], types: ["CurrencyCode"] })}
 const BIND: LedgerBinding = { amount: ${ref(amount)}, status: ${ref(status)}, date: ${ref(date)}, txn: ${opt("txn")}, receipt: ${opt("receipt")} };
 const CURRENCY: CurrencyCode = parseCurrency(${lit(amount.currency ?? "USD")});
-const COLUMNS: readonly FieldDef[] = ${refs(s.columns)};
+const COLUMNS: readonly FieldDef[] = ${refs(s.columns, s)};
 const PERIODS: readonly Period[] = ["day", "month", "year"];
 const tone = (m: bigint): string => (m > 0n ? "ui-tone-positive" : m < 0n ? "ui-tone-negative" : "ui-tone-muted");
 
@@ -230,11 +234,11 @@ export function ${name}({ rows, grants${sl(s)} }: ${name}Props): ReactElement {
 
 function drawer(s: ResolvedScreen, edg: Edg, dna: DesignDna): string {
   const name = pascal(s.spec.id);
-  const sections = s.sections.map((sec) => `{ id: ${lit(sec.id)}, title: ${lit(sec.title)}, fields: ${refs(sec.fields)} }`).join(", ");
+  const sections = s.sections.map((sec) => `{ id: ${lit(sec.id)}, title: ${lit(sec.title)}, fields: ${refs(sec.fields, s)} }`).join(", ");
   const rels = s.relations.map((r) => `{ id: ${lit(r.id)}, label: ${lit(r.label)}, via: ${lit(r.via.key)}, columns: [${r.columns.map((f) => fieldLiteral(f)).join(", ")}] }`).join(", ");
   const relProps = s.relations.map((r) => `  readonly ${pascal(r.id).charAt(0).toLowerCase()}${pascal(r.id).slice(1)}Rows: Promise<readonly Row[]>;`).join("\n");
   return `${header(s, edg, dna, ["actionStates", "createDrawer", "reduceDrawer", "relatedRows", "trapFocus"], ["DrawerEvent", "DrawerState"], ["use", "useState"])}
-const COLUMNS: readonly FieldDef[] = ${refs(s.columns)};
+const COLUMNS: readonly FieldDef[] = ${refs(s.columns, s)};
 const SECTIONS: readonly { readonly id: string; readonly title: string; readonly fields: readonly FieldDef[] }[] = [${sections}];
 const RELATIONS: readonly { readonly id: string; readonly label: string; readonly via: string; readonly columns: readonly FieldDef[] }[] = [${rels}];
 const FOCUSABLE = "a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex='-1'])";
@@ -413,7 +417,7 @@ export function ${name}({ rows${sl(s)} }: ${name}Props): ReactElement {
 
 function wizard(s: ResolvedScreen, edg: Edg, dna: DesignDna): string {
   const name = pascal(s.spec.id);
-  const steps = s.sections.map((sec) => `{ id: ${lit(sec.id)}, title: ${lit(sec.title)}, fields: ${refs(sec.fields)} }`).join(", ");
+  const steps = s.sections.map((sec) => `{ id: ${lit(sec.id)}, title: ${lit(sec.title)}, fields: ${refs(sec.fields, s)} }`).join(", ");
   return `${header(s, edg, dna, ["actionStates", "createWizard", "progress", "reduceWizard", "restoreDraft", "serializeDraft", "submitRequest"], ["SectionInput", "WizardEvent", "WizardState"], ["useState"])}
 const STEPS: readonly SectionInput[] = [${steps}];
 const SCOPE = ${lit(s.spec.id)};

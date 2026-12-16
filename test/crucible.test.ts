@@ -187,18 +187,18 @@ test("controls: a blind crucible is refused (planted defects must fail on every 
   assert.match(checkControls([tabletMissedOverflow]).join(" "), /horizontalOverflowPx/);
 });
 
-test("matrix: every example screen plus record-table + ledger under all 4 DNA presets (18 pages)", async () => {
+test("matrix: every example screen plus record-table + ledger under all 4 DNA presets (19 pages)", async () => {
   const dir = await mkdtemp(join(tmpdir(), "crucible-pages-"));
   try {
     const pages = await buildCruciblePages(dir);
-    assert.equal(pages.length, 18);
+    assert.equal(pages.length, 19);
     for (const dna of ["obsidian-studio", "warm-atelier", "clinical-grid", "signal-commerce"]) {
       for (const screen of ["engagements", "ledger"]) {
         const html = await readFile(join(dir, `showcase-${dna}`, `${screen}.html`), "utf8");
         assert.ok(html.includes(`data-dna="${dna}"`), `${dna}/${screen}`);
       }
     }
-    assert.equal(pages.filter((p) => !p.startsWith("showcase-")).length, 10);
+    assert.equal(pages.filter((p) => !p.startsWith("showcase-")).length, 11);
     assert.ok(!existsSync(join(dir, "agency-ops", "index.html")), "redirect stubs are not crucible pages");
   } finally {
     await rm(dir, { recursive: true, force: true });

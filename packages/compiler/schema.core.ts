@@ -49,6 +49,8 @@ export interface Edg {
   /** `entity:action` for every action some tier is allowed by an `allow` rule. */
   readonly capabilities: readonly Capability[];
   readonly entities: Readonly<Record<string, EdgEntity>>;
+  /** Rows per page for list screens (EDG `pageSize`, default 50). */
+  readonly pageSize: number;
 }
 
 export interface ActionSpec {
@@ -75,6 +77,8 @@ export interface ScreenSpec {
   readonly entity: string;
   readonly capability: string;
   readonly columns: readonly string[];
+  /** Per-screen display labels for entity fields (the EDG name stays the contract). */
+  readonly labels: Readonly<Record<string, string>>;
   readonly sections: readonly { readonly id: string; readonly title: string; readonly fields: readonly string[] }[];
   readonly editable: readonly string[];
   readonly bind: Readonly<Record<string, string>>;
@@ -176,7 +180,7 @@ function toFieldDef(f: RawField, currency: string | undefined, primaryKey: strin
     currency: cur,
     values,
     ref: opt("ref") ?? null,
-    unit: kind !== "int" ? "count" : f.name.endsWith("_bp") ? "bp" : f.name.endsWith("_minutes") ? "minutes" : "count",
+    unit: kind !== "int" ? "count" : f.name.endsWith("_bp") ? "bp" : f.name.endsWith("_minutes") ? "minutes" : f.name.endsWith("_micros") ? "micros" : "count",
     format: kind !== "string" ? "text" : /email/.test(f.name) ? "email" : maxText > 160 ? "long" : "text",
     min: f.type === "text" ? null : big("min"),
     max: f.type === "text" ? null : big("max"),
@@ -187,7 +191,7 @@ function toFieldDef(f: RawField, currency: string | undefined, primaryKey: strin
 /** Parses a Bedrock EDG v2 graph into the UI view. Throws ScreenSpecError listing every issue found. */
 export function parseEdg(raw: unknown): Edg {
   const issues = new Issues();
-  const empty: Edg = { name: "", tenant: "", capabilities: [], entities: {} };
+  const empty: Edg = { name: "", tenant: "", capabilities: [], entities: {}, pageSize: 50 };
   if (!isRecord(raw)) { issues.add("bad-shape", "edg", "expected an object"); issues.done(); return empty; }
   strictKeys(raw, GRAPH_KEYS, "edg", issues);
   if (raw["edg"] !== 2) issues.add("bad-shape", "edg.edg", "edg must be 2 (Bedrock EDG v2)");
@@ -242,14 +246,14 @@ export function parseEdg(raw: unknown): Edg {
     for (const f of ent.fields) if (f.ref !== null && (entities[f.ref] === undefined || f.ref === ent.id)) issues.add("unknown-entity", `edg.entities.${ent.id}.fields.${f.key}`, `ref=${f.ref} is not another entity of this graph`);
   }
   issues.done();
-  return { name, tenant, capabilities: [...capabilities].sort(), entities };
+  return { name, tenant, capabilities: [...capabilities].sort(), entities, pageSize: typeof ps === "number" && Number.isSafeInteger(ps) && ps >= 1 && ps <= 500 ? ps : 50 };
 }
 
-const SCREEN_KEYS = ["$schema", "id", "title", "organ", "entity", "capability", "columns", "sections", "editable", "bind", "metrics", "relations", "actions", "escapeSlots"] as const;
+const SCREEN_KEYS = ["$schema", "id", "title", "organ", "entity", "capability", "columns", "labels", "sections", "editable", "bind", "metrics", "relations", "actions", "escapeSlots"] as const;
 
 /** Parses a ScreenSpec's shape and text safety. Semantic checks against the EDG live in validate.core.ts. */
 export function parseScreenSpec(raw: unknown, issues: Issues = new Issues()): ScreenSpec {
-  const fallback: ScreenSpec = { id: "invalid", title: "", organ: "", entity: "", capability: "", columns: [], sections: [], editable: [], bind: {}, metrics: [], relations: [], actions: [], escapeSlots: [] };
+  const fallback: ScreenSpec = { id: "invalid", title: "", organ: "", entity: "", capability: "", columns: [], labels: {}, sections: [], editable: [], bind: {}, metrics: [], relations: [], actions: [], escapeSlots: [] };
   if (!isRecord(raw)) { issues.add("bad-shape", "screen", "expected an object"); issues.done(); return fallback; }
   strictKeys(raw, SCREEN_KEYS, "screen", issues);
   const req = (k: string): string => {
@@ -270,6 +274,16 @@ export function parseScreenSpec(raw: unknown, issues: Issues = new Issues()): Sc
   if (bindRaw !== undefined) {
     if (!isRecord(bindRaw)) issues.add("bad-shape", "screen.bind", "expected { role: field }");
     else for (const [role, f] of Object.entries(bindRaw)) if (typeof f === "string") bind[role] = f; else issues.add("bad-shape", `screen.bind.${role}`, "expected a field name");
+  }
+  const labelsRaw = raw["labels"];
+  const labels: Record<string, string> = {};
+  if (labelsRaw !== undefined) {
+    if (!isRecord(labelsRaw)) issues.add("bad-shape", "screen.labels", "expected { field: label }");
+    else for (const [f, l] of Object.entries(labelsRaw)) {
+      const v = text(l, `screen.labels.${f}`, issues, "");
+      if (typeof l === "string" && isSafeLabel(l) && (v === "" || v.length > 40)) issues.add("bad-shape", `screen.labels.${f}`, "labels are 1..40 characters");
+      if (v !== "") labels[f] = v;
+    }
   }
   const metricsRaw = raw["metrics"];
   const metrics: MetricSpec[] = [];
@@ -334,6 +348,7 @@ export function parseScreenSpec(raw: unknown, issues: Issues = new Issues()): Sc
     entity: req("entity"),
     capability: req("capability"),
     columns: strings(raw["columns"], "screen.columns", issues),
+    labels,
     sections,
     editable: strings(raw["editable"], "screen.editable", issues),
     bind,

@@ -1,0 +1,10 @@
+{
+  "$schema": "siso.modules/1",
+  "mode": "twin",
+  "modules": [
+    { "id": "bench", "screens": ["leaderboard"], "source": "/data/models.json" }
+  ],
+  "screens": {
+    "leaderboard": { "claim": "hybrid", "escapeSlotLoc": 148, "estimatedRawLoc": 638 }
+  }
+}

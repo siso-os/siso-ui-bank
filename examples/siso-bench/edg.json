@@ -1,0 +1,28 @@
+{
+  "edg": 2, "name": "siso-bench", "schema": "acme", "tenant": "acme_id",
+  "idempotency": true, "audit": false, "cursorPagination": true, "pageSize": 50,
+  "tiers": { "viewer": "anonymous" },
+  "entities": {
+    "model": {
+      "path": "/models", "table": "models", "primaryKey": "id",
+      "fields": {
+        "id":                "uuid public generated",
+        "name":              "text public required max=120",
+        "creator":           "text public nullable max=80",
+        "provider":          "text public nullable max=80",
+        "providers":         "int public nullable min=0",
+        "context_tokens":    "int public nullable min=0",
+        "input_usd_micros":  "int public nullable min=0",
+        "output_usd_micros": "int public nullable min=0",
+        "eci_micros":        "int public nullable",
+        "gpqa_bp":           "int public nullable min=0 max=10000",
+        "arc_agi_2_bp":      "int public nullable min=0 max=10000",
+        "open_weights":      "bool public nullable",
+        "reasoning":         "bool public nullable",
+        "tool_call":         "bool public nullable"
+      },
+      "scopes": { "public": "" },
+      "rules": ["allow viewer list,get * @public"]
+    }
+  }
+}

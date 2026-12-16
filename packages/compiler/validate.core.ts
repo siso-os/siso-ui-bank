@@ -49,8 +49,10 @@ export function validateScreen(raw: unknown, edg: Edg): ResolvedScreen {
     if (f === undefined) issues.add("unknown-field", path, `"${key}" is not a field of entity "${ent.id}"`);
     return f ?? null;
   };
-  const columns = spec.columns.map((k, i) => field(k, `screen.columns[${i}]`)).filter((f): f is FieldDef => f !== null);
-  const sections: SectionInput[] = spec.sections.map((s, i) => ({ id: s.id, title: s.title, fields: s.fields.map((k, j) => field(k, `screen.sections[${i}].fields[${j}]`)).filter((f): f is FieldDef => f !== null) }));
+  for (const k of Object.keys(spec.labels)) field(k, `screen.labels.${k}`);
+  const relabel = (f: FieldDef): FieldDef => { const label = spec.labels[f.key]; return label === undefined ? f : { ...f, label }; };
+  const columns = spec.columns.map((k, i) => field(k, `screen.columns[${i}]`)).filter((f): f is FieldDef => f !== null).map(relabel);
+  const sections: SectionInput[] = spec.sections.map((s, i) => ({ id: s.id, title: s.title, fields: s.fields.map((k, j) => field(k, `screen.sections[${i}].fields[${j}]`)).filter((f): f is FieldDef => f !== null).map(relabel) }));
   for (const [i, k] of spec.editable.entries()) {
     field(k, `screen.editable[${i}]`);
     if (!spec.columns.includes(k)) issues.add("unknown-field", `screen.editable[${i}]`, `editable "${k}" must also be a column`);

@@ -11,11 +11,12 @@ const EXPECTED: Readonly<Record<string, { dna: string; organs: readonly string[]
   "agency-ops": { dna: "obsidian-studio", organs: ["record-table", "ledger-money-view", "approval-queue", "kpi-telemetry-strip"] },
   "atelier-os": { dna: "warm-atelier", organs: ["record-table", "entity-detail-drawer", "form-wizard"] },
   "clinic-portal": { dna: "clinical-grid", organs: ["form-wizard", "approval-queue", "kpi-telemetry-strip"] },
+  "siso-bench": { dna: "obsidian-studio", organs: ["record-table"] },
 };
 const organOf = (html: string): string => /data-organ-root="([a-z-]+)"/.exec(html)?.[1] ?? "";
 
-describe("examples: three multi-organ apps from tiny JSON", () => {
-  it("ships exactly the three apps", () => assert.deepEqual(EXAMPLE_APPS, Object.keys(EXPECTED)));
+describe("examples: three multi-organ apps and one real SISO Labs screen from tiny JSON", () => {
+  it("ships exactly the four apps", () => assert.deepEqual(EXAMPLE_APPS, Object.keys(EXPECTED)));
   for (const [app, want] of Object.entries(EXPECTED)) {
     describe(app, () => {
       const compiled = loadExample(app);

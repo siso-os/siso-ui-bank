@@ -171,11 +171,11 @@ function buildExamples(): string[] {
   return tsxFiles.sort();
 }
 
-test("PROOF A: the gate finds ZERO violations in all 10 compiled React 19 screens in .out/examples/", async () => {
+test("PROOF A: the gate finds ZERO violations in all 11 compiled React 19 screens in .out/examples/", async () => {
   const files = buildExamples();
-  assert.equal(files.length, 10, files.join(", "));
+  assert.equal(files.length, 11, files.join(", "));
   const results = await runGate(files, "siso-ui-bank", ROOT);
-  assert.equal(results.length, 10);
+  assert.equal(results.length, 11);
   for (const r of results) {
     assert.equal(r.sealed, true, `${r.file} carries a valid siso-ui-bank seal`);
     assert.deepEqual(r.findings.map((f) => `${f.file}:${f.line} ${f.rule} ${f.message}`), [], r.file);
