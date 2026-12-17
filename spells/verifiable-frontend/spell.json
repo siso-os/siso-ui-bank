@@ -8,7 +8,7 @@
   "reviewBy": "2027-03-14",
   "invocation": {
     "auto": false,
-    "disableModelInvocation": true,
+    "disableModelInvocation": false,
     "triggers": [
       "verifiable frontend",
       "verify surface",
@@ -73,5 +73,5 @@
     "recursionDepthLimit": 0
   },
   "compilesToCantrip": false,
-  "spellSha256": "7c5ac251b37ce66f025f6fe28200ddec82d85b4e3187c34607a39ceee74fbed5"
+  "spellSha256": "50b6472e8396d673d48b73dfe72fc91637d2565f41ef11910817b623dd2ad771"
 }
