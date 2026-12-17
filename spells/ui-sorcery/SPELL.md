@@ -4,7 +4,7 @@ school: transmutation
 tier: T1-ritual
 description: Compile accessible Design DNA and screen variants, then compare the survivors one at a time.
 reviewBy: "2027-03-14"
-disable-model-invocation: true
+disable-model-invocation: false
 ---
 
 # UI Sorcery
