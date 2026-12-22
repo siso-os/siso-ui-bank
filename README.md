@@ -216,3 +216,9 @@ viewport and records the UIC and saliency findings in the receipt as advisory `u
 change pass or fail. `test/chrome/uicrit.chrome.ts` proves they bite on `test-support/uicrit-slop.html` and stay silent on
 the clean control. The compact density (30px controls) and table-row primary buttons in the shipped examples are known
 advisory findings.
+
+<!-- siso-os:ask -->
+---
+
+Want this set up for your business? [Talk to us](https://www.sisolabs.space/book-demo/?for=software&from=siso-ui-bank)
+<!-- /siso-os:ask -->
