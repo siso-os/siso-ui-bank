@@ -7,11 +7,12 @@ import { compileScreenToHtml } from "./emit-html.core.ts";
 import type { NavLink } from "./emit-html.core.ts";
 import { compileScreenToReact, pascal } from "./emit-react.core.ts";
 import { parseEdg } from "./schema.core.ts";
+import { takeShell } from "./shell.core.ts";
 import { parseDataset, validateScreen } from "./validate.core.ts";
 
 export interface AppSource {
   readonly edg: unknown;
-  /** { "look": "<id>" } for a UI Hub look, { "preset": "<id>" } for a shipped Design DNA, or a full brand.json. */
+  /** { "look": "<id>" } for a UI Hub look, { "preset": "<id>" } for a shipped Design DNA, or a full brand.json. Each may name a "shell". */
   readonly brand: unknown;
   readonly screens: readonly unknown[];
   readonly data?: unknown;
@@ -34,7 +35,7 @@ export function resolveBrand(raw: unknown): DesignDna {
 
 export function compileApp(src: AppSource): CompiledApp {
   const edg = parseEdg(src.edg);
-  const dna = resolveBrand(src.brand);
+  const { shell, brand } = takeShell(src.brand), dna = resolveBrand(brand);
   const data = src.data === undefined ? {} : parseDataset(src.data, edg);
   const resolved = src.screens.map((s) => validateScreen(s, edg));
   const nav: NavLink[] = resolved.map((r) => ({ id: r.spec.id, title: r.spec.title, href: `${r.spec.id}.html`, organ: r.organ.id }));
@@ -43,7 +44,7 @@ export function compileApp(src: AppSource): CompiledApp {
   for (const [i, raw] of src.screens.entries()) {
     const r = resolved[i];
     if (r === undefined) continue;
-    files[`${r.spec.id}.html`] = compileScreenToHtml(raw, edg, dna, { data, nav, appTitle, live: src.live === true });
+    files[`${r.spec.id}.html`] = compileScreenToHtml(raw, edg, dna, { data, nav, appTitle, shell, live: src.live === true });
     files[`${pascal(r.spec.id)}.tsx`] = compileScreenToReact(raw, edg, dna);
   }
   const first = nav[0];

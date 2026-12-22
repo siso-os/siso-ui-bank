@@ -1,8 +1,8 @@
 {
   "$schema": "siso.genome-lock/1",
-  "genome": "6ddc58223d97be8f894d03053fa20801aee9bbb779cc94750551c8450abdf727",
+  "genome": "dfac7f5df8768fdf6642d0edc90619962073db1019dece9bb3a9567174cb6e47",
   "files": {
-    "brand.json": "42f4454904eafd14681178208bbfcc124c1746513f84c943f83a9d10c25a8135",
+    "brand.json": "2c9ec50fc83269d81727b65639dcb1f9551238bebdfb7a79ec01619435ec5fde",
     "data.json": "b39c5e2e9d34a320550c4e72ec35706d73cd82fc3fb2c6a2e7c2a642dcd28b4d",
     "edg.json": "f9b677671056bc423e60a88ed73978a1b4c288cff80d592a0fc476a5258361d0",
     "modules.json": "f65d5e7971c5ed7c30ac5858df3e05fd0adf813dcf368a80fc96b4b19584adb3",
