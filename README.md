@@ -25,6 +25,7 @@ npm run build:examples        # needs Node 22.18 or newer, and nothing else
 open .out/examples/agency-ops/index.html
 ```
 
+The pages answer: filter the ledger, open a patron, fill in a form, turn a request down. Nothing leaves your machine.
 Change `examples/agency-ops/brand.json` to another look and run it again.
 
 ## What you write
@@ -35,7 +36,7 @@ Change `examples/agency-ops/brand.json` to another look and run it again.
 | `brand.json` | The look: one from UI Hub, or your own colours and fonts | one line |
 | `screens/*.spec.json` | Which kind of screen, which columns, which buttons | 20 to 35 lines each |
 
-You get one preview page per screen (390 to 1440 wide, no script) and one React 19 component per screen, with reads through
+You get one preview page per screen (390 to 1440 wide) and one React 19 component per screen, with reads through
 `use()` and writes through a typed `send`.
 
 <!-- siso-systems:start ui-bank. Written by systems.py from systems.json in SISO's platform repo. Edit it there, not here. -->
@@ -49,7 +50,8 @@ SISO builds business software, with agents doing the work. **UI Bank answers one
 | Next to it | What UI Bank gives or gets | Today |
 |---|---|---|
 | [Bedrock](https://github.com/siso-os/siso-ecosystem) | Gets: the data model a screen is compiled from | joined |
-| [UI Hub](https://ui.sisolabs.space) | Gets: the look and the rules for a compiled screen | not yet |
+| [UI Hub](https://ui.sisolabs.space) | Gives: whole working apps, to try a look on | joined |
+| [UI Hub](https://ui.sisolabs.space) | Gets: the look and the rules for a compiled screen | half built |
 
 Learned something here that belongs in another system? Put it there too: [where a lesson goes](https://github.com/siso-os/siso-ecosystem/blob/main/GOALS/AGENT-KIT.md#where-a-lesson-goes).
 <!-- siso-systems:end -->

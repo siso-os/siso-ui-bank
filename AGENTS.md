@@ -33,7 +33,7 @@ Node >= 22.18 runs `.ts` directly. Zero runtime deps; dev tools exact-pinned.
 
 - `contract`: money, fields, capabilities, idempotency, JSON, dates, text safety, pure SHA-256/HMAC.
 - `dna`: brand or UI Hub look (`looks.json`) -> proven tokens -> CSS. `organs/<organ>`: state core + `render.core.ts`; `registry.core.ts`.
-- `compiler`: EDG v2 + spec -> validate -> emit-html (static, script-free preview) / emit-react (seal line 1).
+- `compiler`: EDG v2 + spec -> validate -> emit-html (preview; `live` adds a script) / emit-react (seal line 1).
 - `shared`: canonical JSON, seals, module seals, GapReceipt. Evolution lives in Bedrock `evolve`, not here.
 - `genome`: edg + brand + screens + modules.json (twin|live) + genome.lock; 85/15 escape ceiling.
 - `mcp`: catalog from the organ registry; <=180-token query; real-compiler validation.
