@@ -1,4 +1,4 @@
-// HTML emitter: one complete, static, script-free preview page per screen — DNA CSS, organ CSS, semantic
+// HTML emitter: one complete, static preview page per screen, script-free unless asked to be live — DNA CSS, organ CSS, semantic
 // landmarks and the organ markup. It is the crucible fixture and Genome v0 preview, never a product runtime.
 import { escapeHtml, titleCase } from "../contract/index.ts";
 import type { Capability } from "../contract/index.ts";
@@ -6,6 +6,7 @@ import { emitCss } from "../dna/index.ts";
 import type { DesignDna } from "../dna/index.ts";
 import type { OrganId } from "../organs/index.ts";
 import { screenIcon } from "./icons.core.ts";
+import { LIVE_CSS, LIVE_JS } from "./live.core.ts";
 import type { Edg } from "./schema.core.ts";
 import { organInput, validateScreen } from "./validate.core.ts";
 import type { Dataset, ResolvedScreen } from "./validate.core.ts";
@@ -28,6 +29,8 @@ export interface HtmlOptions {
   readonly grants?: readonly Capability[];
   readonly nav?: readonly NavLink[];
   readonly appTitle?: string;
+  /** Adds the small script that makes filters, tabs, forms and decisions answer. The crucible judges pages without it. */
+  readonly live?: boolean;
 }
 
 function slots(screen: ResolvedScreen, region: "header" | "aside" | "footer"): string {
@@ -61,7 +64,7 @@ export function compileScreenToHtml(rawSpec: unknown, edg: Edg, dna: DesignDna, 
 <meta name="color-scheme" content="${dna.polarity}">
 <title>${escapeHtml(screen.spec.title)} · ${escapeHtml(appTitle)}</title>
 <style>
-${emitCss(dna)}${screen.organ.css}.ui-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-gutter); }
+${emitCss(dna)}${screen.organ.css}${opts.live === true ? LIVE_CSS : ""}.ui-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-gutter); }
 .ui-layout--aside { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .ui-layout--aside > :first-child { flex: 999 1 0; }
 .ui-layout--aside > aside { flex: 1 1 240px; }
@@ -86,7 +89,7 @@ ${aside === "" ? "" : `<aside aria-label="Notes">${aside}</aside>`}
 ${footer === "" ? "" : `<footer class="ui-footer" role="contentinfo">${footer}</footer>`}
 </div>
 </div>
-</body>
+${opts.live === true ? `<script>${LIVE_JS}</script>\n` : ""}</body>
 </html>
 `;
 }

@@ -16,6 +16,8 @@ export interface AppSource {
   readonly screens: readonly unknown[];
   readonly data?: unknown;
   readonly title?: string;
+  /** Preview pages that answer when you use them. */
+  readonly live?: boolean;
 }
 
 export interface CompiledApp {
@@ -41,7 +43,7 @@ export function compileApp(src: AppSource): CompiledApp {
   for (const [i, raw] of src.screens.entries()) {
     const r = resolved[i];
     if (r === undefined) continue;
-    files[`${r.spec.id}.html`] = compileScreenToHtml(raw, edg, dna, { data, nav, appTitle });
+    files[`${r.spec.id}.html`] = compileScreenToHtml(raw, edg, dna, { data, nav, appTitle, live: src.live === true });
     files[`${pascal(r.spec.id)}.tsx`] = compileScreenToReact(raw, edg, dna);
   }
   const first = nav[0];

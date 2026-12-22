@@ -13,7 +13,7 @@ const EXAMPLES = join(ROOT, "examples");
 const read = (path: string): unknown => parseJson(readFileSync(path, "utf8"), path);
 
 /** Reads one example app's JSON sources and compiles it in memory. */
-export function loadExample(app: string): CompiledApp {
+export function loadExample(app: string, live = false): CompiledApp {
   const dir = join(EXAMPLES, app);
   const screens = readdirSync(join(dir, "screens")).filter((f) => f.endsWith(".spec.json")).sort().map((f) => read(join(dir, "screens", f)));
   const files = readdirSync(dir);
@@ -21,6 +21,7 @@ export function loadExample(app: string): CompiledApp {
     edg: read(join(dir, "edg.json")),
     brand: read(join(dir, "brand.json")),
     screens,
+    live,
     ...(files.includes("data.json") ? { data: read(join(dir, "data.json")) } : {}),
   });
 }
@@ -32,7 +33,7 @@ if (import.meta.main === true) {
   for (const app of wanted.length > 0 ? wanted : EXAMPLE_APPS) {
     const out = join(ROOT, ".out", "examples", app);
     mkdirSync(out, { recursive: true });
-    const compiled = loadExample(app);
+    const compiled = loadExample(app, true);
     for (const [name, text] of Object.entries(compiled.files)) writeFileSync(join(out, name), text);
     process.stdout.write(`${app}: ${Object.keys(compiled.files).length} files (${compiled.dna.id}) -> ${out}\n`);
   }
