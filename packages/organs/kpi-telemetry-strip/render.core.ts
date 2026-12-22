@@ -34,6 +34,8 @@ ${k.anomaly ? `<p class="ui-kpi-alert ui-tone-negative" data-alert>${k.floorStat
 }
 
 export const KPI_CSS = `.ui-kpi-grid { list-style: none; margin: var(--ui-space-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--ui-space-3); }
+/* Four figures sit two by two until all four fit on one line. */
+@media (max-width: 1320px) { .ui-kpi-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(max(240px, 36%), 1fr)); } }
 .ui-kpi { background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-card); padding: var(--ui-space-4); display: grid; gap: var(--ui-space-1); align-content: start; overflow: hidden; }
 .ui-kpi-label { color: var(--ui-muted); }
 .ui-kpi-value { font-size: var(--ui-step-3); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   MoneyError, canonicalJson, defineField, deltaBasisPoints, escapeHtml, fnv1a64, formatBasisPoints, formatCell, formatIsoDate,
   formatMinor, idempotencyKey, isCapability, isWriteCapability, isIsoDate, isSafeLabel, minorToPlain, parseCapability, parseCell, parseCellInput,
-  parseCurrency, parseJson, parseMajorInput, sumMinor, toMinor, compareCells, ParseError, FieldError,
+  parseCurrency, parseJson, parseMajorInput, sumMinor, toMinor, compareCells, readCell, showCell, titleField, ParseError, FieldError,
 } from "../packages/contract/index.ts";
 
 const USD = parseCurrency("USD"), JPY = parseCurrency("JPY"), BHD = parseCurrency("BHD");
@@ -126,5 +126,23 @@ describe("contract: typed fields", () => {
     assert.ok(compareCells(amount, 10n ** 18n, 9n) > 0);
     assert.ok(compareCells(stage, "lead", "won") < 0);
     assert.ok(compareCells(seats, null, 1) > 0);
+  });
+});
+
+describe("linked records are read by name", () => {
+  const patron = defineField("patron", "ref", { ref: "patron" });
+  const row = { id: "o-1", values: { patron: "p-01" }, labels: { patron: "Ada Lovelace" } };
+
+  it("the name is shown, and the id only when nobody gave a name", () => {
+    assert.equal(showCell(patron, row), "Ada Lovelace");
+    assert.equal(showCell(patron, { id: "o-1", values: { patron: "p-01" } }), "p-01");
+    assert.equal(readCell(patron, { id: "o-1", values: {} }), null);
+  });
+
+  it("a record is named by its name or title, else its first required text", () => {
+    const f = (key: string, required = false): ReturnType<typeof defineField> => defineField(key, "string", { required });
+    assert.equal(titleField([f("id"), f("email", true), f("name", true)])?.key, "name");
+    assert.equal(titleField([f("id", true), f("note"), f("address", true)])?.key, "address");
+    assert.equal(titleField([defineField("n", "int")]), null);
   });
 });

@@ -1,6 +1,6 @@
 // Semantic validation of a ScreenSpec against its EDG and the organ registry. Every rule fails closed and
 // all issues are reported together. The output is a resolved screen the emitters can trust.
-import { isCapability, isWriteCapability, isRecord, isList, parseCell, FieldError } from "../contract/index.ts";
+import { isCapability, isWriteCapability, isRecord, isList, parseCell, titleField, FieldError } from "../contract/index.ts";
 import type { Capability, FieldDef, Row } from "../contract/index.ts";
 import { ORGANS, REVERSIBILITY, isOrganId } from "../organs/index.ts";
 import type { MetricInput, OrganAction, OrganDef, OrganInput, RelationInput, SectionInput } from "../organs/index.ts";
@@ -160,7 +160,25 @@ export function parseDataset(raw: unknown, edg: Edg): Dataset {
     out[entityId] = list;
   }
   issues.done();
-  return out;
+  return nameLinks(out, edg);
+}
+
+/** Gives every row the names of the records it links to; the ids stay in `values` for writes. */
+function nameLinks(data: Readonly<Record<string, readonly Row[]>>, edg: Edg): Dataset {
+  const names = new Map(Object.entries(data).map(([id, rows]) => {
+    const f = titleField(edg.entities[id]?.fields ?? []);
+    return [id, new Map(rows.map((r) => [r.id, f === null ? null : (r.values[f.key] ?? null)]))] as const;
+  }));
+  return Object.fromEntries(Object.entries(data).map(([id, rows]) => {
+    const links = (edg.entities[id]?.fields ?? []).filter((f) => f.ref !== null);
+    return [id, links.length === 0 ? rows : rows.map((r) => {
+      const labels = Object.fromEntries(links.flatMap((f) => {
+        const name = names.get(f.ref ?? "")?.get(String(r.values[f.key]));
+        return typeof name === "string" && name !== "" ? [[f.key, name] as const] : [];
+      }));
+      return Object.keys(labels).length === 0 ? r : { ...r, labels };
+    })];
+  }));
 }
 
 /** The organ input for a resolved screen, data and capability grants. */

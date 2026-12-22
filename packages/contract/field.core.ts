@@ -29,6 +29,8 @@ export type CellValue = string | number | bigint | boolean | null;
 export interface Row {
   readonly id: string;
   readonly values: Readonly<Record<string, CellValue>>;
+  /** What each linked record is called, by field key, so a person reads "Ada Lovelace" and never "cl-01". */
+  readonly labels?: Readonly<Record<string, string>>;
 }
 
 export class FieldError extends Error {
@@ -118,6 +120,20 @@ export function plainCell(f: FieldDef, v: CellValue): string {
   if (v === null) return "";
   if (f.kind === "money_minor" && typeof v === "bigint") return minorToPlain(v as MinorUnits, currencyOf(f));
   return String(v);
+}
+
+/** The cell people read, search and sort by: a linked record's name when the row carries it, else its value. */
+export const readCell = (f: FieldDef, row: Row): CellValue => row.labels?.[f.key] ?? row.values[f.key] ?? null;
+
+/** Display text for one field of a row. */
+export const showCell = (f: FieldDef, row: Row): string => formatCell(f, readCell(f, row));
+
+const TITLE_KEYS = ["name", "full_name", "title", "label", "reference", "number"] as const;
+
+/** The field that names a record: its name or title, else its first required text. */
+export function titleField(fields: readonly FieldDef[]): FieldDef | null {
+  const text = fields.filter((f) => f.kind === "string");
+  return TITLE_KEYS.map((k) => text.find((f) => f.key === k)).find((f) => f !== undefined) ?? text.find((f) => f.required && f.key !== "id") ?? null;
 }
 
 /** A sortable key that compares correctly as text is impossible for signed bigints, so compare by kind. */

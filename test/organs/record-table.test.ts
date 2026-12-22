@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createTable, csvCell, editRequest, exportCsv, reduceTable, renderRecordTable, visibleRows } from "../../packages/organs/index.ts";
+import { defineField } from "../../packages/contract/index.ts";
 import type { TableEvent, TableState } from "../../packages/organs/index.ts";
 import { DEALS, F, cap, organInput, write } from "../../test-support/fixtures.ts";
 
@@ -31,6 +32,26 @@ describe("record-table: sort, search, filter", () => {
     assert.deepEqual(ids(run(t0, { type: "filter", key: "stage", values: ["active"] })), ["d1", "d4"]);
     assert.deepEqual(ids(run(t0, { type: "filter", key: "stage", values: ["active"] }, { type: "search", query: "roastery" })), ["d1"]);
     assert.equal(run(t0, { type: "sort", key: "nope", additive: false }), run(t0, { type: "sort", key: "nope", additive: false }));
+  });
+});
+
+describe("record-table: a linked record is found, sorted and exported by its name", () => {
+  const owner = defineField("owner", "ref", { ref: "person" });
+  const rows = [
+    { id: "a", values: { owner: "p-1" }, labels: { owner: "Zoe Moss" } },
+    { id: "b", values: { owner: "p-2" }, labels: { owner: "Ada Lind" } },
+  ];
+  const t0 = createTable([owner], rows, ["owner"]);
+  it("search, sort and CSV read the name, not the id", () => {
+    assert.deepEqual(ids(run(t0, { type: "search", query: "zoe" })), ["a"]);
+    assert.deepEqual(ids(run(t0, { type: "search", query: "p-1" })), []);
+    assert.deepEqual(ids(run(t0, { type: "sort", key: "owner", additive: false })), ["b", "a"]);
+    assert.equal(exportCsv(t0), "Owner\r\nZoe Moss\r\nAda Lind\r\n");
+  });
+  it("editing the link writes the id and drops the old name", () => {
+    const s = run(t0, { type: "key", key: "Enter" }, { type: "edit-input", draft: "p-2" }, { type: "edit-commit" });
+    assert.equal(s.outbox[0]?.value, "p-2");
+    assert.deepEqual(s.rows[0], { id: "a", values: { owner: "p-2" }, labels: {} });
   });
 });
 

@@ -1,5 +1,5 @@
 // record-table core: a pure state machine for multi-sort, search, filter, keyboard cursor, inline edit and CSV.
-import { compareCells, formatCell, idempotencyKey, parseCellInput, plainCell } from "../../contract/index.ts";
+import { compareCells, idempotencyKey, parseCellInput, plainCell, readCell, showCell } from "../../contract/index.ts";
 import type { CellValue, FieldDef, Row } from "../../contract/index.ts";
 
 export type SortDir = "asc" | "desc";
@@ -53,7 +53,7 @@ export function visibleRows(s: TableState): Row[] {
       if (allowed.length > 0 && !allowed.includes(String(row.values[key] ?? ""))) return false;
     }
     if (q === "") return true;
-    return s.columns.some((f) => formatCell(f, row.values[f.key] ?? null).toLowerCase().includes(q) || plainCell(f, row.values[f.key] ?? null).toLowerCase().includes(q));
+    return s.columns.some((f) => showCell(f, row).toLowerCase().includes(q) || plainCell(f, readCell(f, row)).toLowerCase().includes(q));
   });
   if (s.sort.length === 0) return filtered;
   const byKey = new Map(s.columns.map((f) => [f.key, f]));
@@ -63,7 +63,7 @@ export function visibleRows(s: TableState): Row[] {
       for (const k of s.sort) {
         const f = byKey.get(k.key);
         if (f === undefined) continue;
-        const c = compareCells(f, a.row.values[k.key] ?? null, b.row.values[k.key] ?? null);
+        const c = compareCells(f, readCell(f, a.row), readCell(f, b.row));
         if (c !== 0) return k.dir === "asc" ? c : -c;
       }
       return a.index - b.index; // stable
@@ -152,7 +152,9 @@ function commit(s: TableState): TableState {
     previous,
     idempotencyKey: idempotencyKey("edit", { row: row.id, field: f.key, from: previous, to: parsed.value }),
   };
-  const rows = s.rows.map((r) => (r.id === row.id ? { id: r.id, values: { ...r.values, [f.key]: parsed.value } } : r));
+  // The edited link points at another record now, so its old name goes; the other names stay.
+  const labels = Object.fromEntries(Object.entries(row.labels ?? {}).filter(([k]) => k !== f.key));
+  const rows = s.rows.map((r) => (r.id === row.id ? { ...r, values: { ...r.values, [f.key]: parsed.value }, labels } : r));
   return { ...s, rows, editing: null, outbox: [...s.outbox.filter((c) => c.idempotencyKey !== cmd.idempotencyKey), cmd] };
 }
 
@@ -184,6 +186,6 @@ export const csvCell = (text: string): string => quoteCsv(neutralizeFormula(text
 /** The table as shown (visible columns, visible rows, in order). Money is exact major units, never a float. */
 export function exportCsv(s: TableState): string {
   const header = s.columns.map((f) => csvCell(f.label)).join(",");
-  const body = visibleRows(s).map((row) => s.columns.map((f) => csvCell(plainCell(f, row.values[f.key] ?? null))).join(","));
+  const body = visibleRows(s).map((row) => s.columns.map((f) => csvCell(plainCell(f, readCell(f, row)))).join(","));
   return `${[header, ...body].join("\r\n")}\r\n`;
 }
