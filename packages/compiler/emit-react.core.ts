@@ -317,7 +317,7 @@ function approval(s: ResolvedScreen, edg: Edg, dna: DesignDna): string {
   const k = (role: string): string => lit(s.bind[role]?.key ?? role);
   return `${header(s, edg, dna, ["actionStates", "counts", "createQueue", "decisionRequest", "diffLines", "reduceQueue", "toItem"], ["ApprovalEvent", "ApprovalState"], ["use", "useState"])}
 const KEYS = { title: ${k("title")}, reversibility: ${k("reversibility")}, before: ${k("before")}, after: ${k("after")} } as const;
-const BADGE = { reversible: "Reversible", money: "Moves money", "one_way_door": "One-way door" } as const;
+const BADGE = { reversible: "Easy to undo", money: "Moves money", "one_way_door": "Cannot be undone" } as const;
 const TONE = { reversible: "positive", money: "caution", "one_way_door": "negative" } as const;
 
 export function ${name}({ rows, grants, send${sl(s)} }: ${name}Props): ReactElement {
@@ -419,7 +419,7 @@ export function ${name}({ rows${sl(s)} }: ${name}Props): ReactElement {
 function wizard(s: ResolvedScreen, edg: Edg, dna: DesignDna): string {
   const name = pascal(s.spec.id);
   const steps = s.sections.map((sec) => `{ id: ${lit(sec.id)}, title: ${lit(sec.title)}, fields: ${refs(sec.fields)} }`).join(", ");
-  return `${header(s, edg, dna, ["actionStates", "createWizard", "progress", "reduceWizard", "restoreDraft", "serializeDraft", "submitRequest"], ["SectionInput", "WizardEvent", "WizardState"], ["useState"])}
+  return `${header(s, edg, dna, ["actionStates", "createWizard", "inputLabel", "progress", "reduceWizard", "restoreDraft", "serializeDraft", "submitRequest"], ["SectionInput", "WizardEvent", "WizardState"], ["useState"])}
 const STEPS: readonly SectionInput[] = [${steps}];
 const SCOPE = ${lit(s.spec.id)};
 
@@ -446,7 +446,7 @@ export function ${name}({ grants, send${sl(s)}, draft, onDraft }: Omit<${name}Pr
             <legend><h3>{step.title}</h3></legend>
             {step.fields.map((f) => (
               <div key={f.key} className="ui-field">
-                <label className="ui-label" htmlFor={SCOPE + "-" + f.key}>{f.label}</label>
+                <label className="ui-label" htmlFor={SCOPE + "-" + f.key}>{inputLabel(f)}</label>
                 {f.kind === "enum"
                   ? <select id={SCOPE + "-" + f.key} className="ui-select" value={state.drafts[f.key] ?? ""} aria-invalid={state.errors[f.key] !== undefined} onChange={(e) => act({ type: "input", field: f.key, text: e.currentTarget.value })}><option value="">Choose…</option>{f.values.map((v) => <option key={v} value={v}>{v}</option>)}</select>
                   : <input id={SCOPE + "-" + f.key} className="ui-input" type={f.kind === "date" ? "date" : f.format === "email" ? "email" : "text"} inputMode={f.kind === "int" ? "numeric" : f.kind === "money_minor" ? "decimal" : undefined} value={state.drafts[f.key] ?? ""} aria-invalid={state.errors[f.key] !== undefined} onChange={(e) => act({ type: "input", field: f.key, text: e.currentTarget.value })} />}

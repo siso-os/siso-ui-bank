@@ -103,7 +103,7 @@ export function parseCell(f: FieldDef, raw: unknown): CellValue {
 export function formatCell(f: FieldDef, v: CellValue): string {
   if (v === null || v === "") return "—";
   if (f.kind === "money_minor" && typeof v === "bigint") return formatMinor(v as MinorUnits, currencyOf(f));
-  if (f.kind === "int" && typeof v === "number") return f.unit === "bp" ? formatBasisPoints(BigInt(v)) : f.unit === "minutes" ? `${v} min` : groupInt(v);
+  if (f.kind === "int" && typeof v === "number") return f.unit === "bp" ? formatBasisPoints(BigInt(v)).replace(".00%", "%") : f.unit === "minutes" ? `${v} min` : groupInt(v);
   if (f.kind === "date" && isIsoDate(v)) return formatIsoDate(v);
   if (f.kind === "boolean") return v === true ? "Yes" : "No";
   if (f.kind === "enum" && typeof v === "string") return titleCase(v);

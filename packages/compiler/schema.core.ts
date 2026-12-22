@@ -171,12 +171,15 @@ function toFieldDef(f: RawField, currency: string | undefined, primaryKey: strin
     kind = KINDS[f.type] ?? "string";
   }
   const maxText = f.type === "text" ? Number(opt("max") ?? "0") : 0;
+  const unit = kind !== "int" ? "count" : f.name.endsWith("_bp") ? "bp" : f.name.endsWith("_minutes") ? "minutes" : "count";
   return defineField(f.name, kind, {
+    // the figure carries its unit ("62%", "14 min"), so the name does not say it again
+    ...(unit === "count" ? {} : { label: titleCase(f.name.replace(/_(bp|minutes)$/, "")) }),
     required: f.opts.has("required") || f.name === primaryKey,
     currency: cur,
     values,
     ref: opt("ref") ?? null,
-    unit: kind !== "int" ? "count" : f.name.endsWith("_bp") ? "bp" : f.name.endsWith("_minutes") ? "minutes" : "count",
+    unit,
     format: kind !== "string" ? "text" : /email/.test(f.name) ? "email" : maxText > 160 ? "long" : "text",
     min: f.type === "text" ? null : big("min"),
     max: f.type === "text" ? null : big("max"),
