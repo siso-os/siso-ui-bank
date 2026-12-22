@@ -99,7 +99,7 @@ function actionBar(): string {
 
 function recordTable(s: ResolvedScreen, edg: Edg, dna: DesignDna): string {
   const name = pascal(s.spec.id);
-  return `${header(s, edg, dna, ["actionStates", "createTable", "editRequest", "exportCsv", "reduceTable", "visibleRows"], ["NavKey", "TableEvent", "TableState"], ["use", "useState"])}
+  return `${header(s, edg, dna, ["actionStates", "chipTone", "createTable", "editRequest", "exportCsv", "isFigure", "isStatusField", "reduceTable", "visibleRows"], ["NavKey", "TableEvent", "TableState"], ["use", "useState"])}
 const COLUMNS: readonly FieldDef[] = ${refs(s.columns)};
 const EDITABLE: readonly string[] = ${JSON.stringify(s.editable)};
 const NAV_KEYS: readonly NavKey[] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Escape"];
@@ -129,13 +129,13 @@ export function ${name}({ rows, grants, send${sl(s)}, onExport }: ${name}Props &
         <h2 id=${lit(`${s.spec.id}-title`)}>{${lit(s.spec.title)}}</h2>
         <div className="ui-row">
           <input type="search" className="ui-input" aria-label={${lit(`Search ${s.spec.title}`)}} value={state.query} onChange={(e) => act({ type: "search", query: e.currentTarget.value })} />
-          <button type="button" className="ui-btn" onClick={() => onExport?.(exportCsv(state))}>Export CSV</button>
+          <button type="button" className="ui-btn ui-push" onClick={() => onExport?.(exportCsv(state))}>Export CSV</button>
         </div>
       </div>
       <table className="ui-table" role="grid" aria-rowcount={shown.length} onKeyDown={(e) => { const key = asNavKey(e.key); if (key !== null && !(state.editing !== null && key.startsWith("Arrow"))) { if (state.editing === null) e.preventDefault(); act({ type: "key", key }); } }}>
         <thead>
           <tr>{COLUMNS.map((f) => (
-            <th key={f.key} scope="col" aria-sort={ariaSort(state, f.key)}>
+            <th key={f.key} scope="col" aria-sort={ariaSort(state, f.key)} className={isFigure(f) ? "ui-cell-num" : undefined}>
               <button type="button" className="ui-th-btn" onClick={(e) => act({ type: "sort", key: f.key, additive: e.shiftKey })}>{f.label}</button>
             </th>
           ))}</tr>
@@ -145,10 +145,10 @@ export function ${name}({ rows, grants, send${sl(s)}, onExport }: ${name}Props &
             const active = state.cursor.row === r && state.cursor.col === c;
             const editing = state.editing !== null && state.editing.rowId === row.id && state.editing.field === f.key;
             return (
-              <td key={f.key} data-label={f.label} tabIndex={active ? 0 : -1} aria-selected={active} onFocus={() => act({ type: "focus", row: r, col: c })}>
+              <td key={f.key} data-label={f.label} className={isFigure(f) ? "ui-num ui-cell-num" : undefined} tabIndex={active ? 0 : -1} aria-selected={active} onFocus={() => act({ type: "focus", row: r, col: c })}>
                 {editing && state.editing !== null
                   ? <input className="ui-input" autoFocus aria-label={"Edit " + f.label} aria-invalid={state.editing.error !== null} value={state.editing.draft} onChange={(e) => act({ type: "edit-input", draft: e.currentTarget.value })} />
-                  : show(f, row)}
+                  : isStatusField(f) && row.values[f.key] ? <span className={"ui-chip ui-chip--" + chipTone(String(row.values[f.key]))}>{show(f, row)}</span> : show(f, row)}
               </td>
             );
           })}</tr>
@@ -170,7 +170,7 @@ function ledger(s: ResolvedScreen, edg: Edg, dna: DesignDna): string {
   const amount = b["amount"], status = b["status"], date = b["date"];
   if (amount === undefined || status === undefined || date === undefined) throw new TypeError("ledger bindings were validated");
   const opt = (k: string): string => (b[k] === undefined ? "null" : ref(b[k]));
-  return `${header(s, edg, dna, ["actionStates", "amountOf", "createLedger", "isSealed", "reconcile", "reduceLedger", "rollup", "statusCounts", "totals", "visibleEntries"], ["LedgerBinding", "LedgerState", "Period"], ["use", "useState"], { values: ["formatMinor", "parseCurrency"], types: ["CurrencyCode"] })}
+  return `${header(s, edg, dna, ["actionStates", "amountOf", "chipTone", "createLedger", "isSealed", "reconcile", "reduceLedger", "rollup", "statusCounts", "totals", "visibleEntries"], ["LedgerBinding", "LedgerState", "Period"], ["use", "useState"], { values: ["formatMinor", "formatPeriod", "parseCurrency"], types: ["CurrencyCode"] })}
 const BIND: LedgerBinding = { amount: ${ref(amount)}, status: ${ref(status)}, date: ${ref(date)}, txn: ${opt("txn")}, receipt: ${opt("receipt")} };
 const CURRENCY: CurrencyCode = parseCurrency(${lit(amount.currency ?? "USD")});
 const COLUMNS: readonly FieldDef[] = ${refs(s.columns)};
@@ -185,41 +185,43 @@ export function ${name}({ rows, grants${sl(s)} }: ${name}Props): ReactElement {
   return (
     <section data-dna={DNA_ID} className="ui-card ui-ledger" data-organ="ledger-money-view" data-testid="organ-ledger-money-view" aria-labelledby=${lit(`${s.spec.id}-title`)}>
       ${slotsJsx(s, "header")}
-      <div className="ui-toolbar">
-        <h2 id=${lit(`${s.spec.id}-title`)}>{${lit(s.spec.title)}}</h2>
-        <div className="ui-row" role="group" aria-label="Rollup period">{PERIODS.map((p) => (
-          <button key={p} type="button" className="ui-pill" aria-pressed={state.period === p} onClick={() => setState(reduceLedger(state, { type: "period", period: p }))}>{p}</button>
-        ))}</div>
-      </div>
+      <h2 id=${lit(`${s.spec.id}-title`)}>{${lit(s.spec.title)}}</h2>
       <dl className="ui-ledger-strip">
-        <div><dt>Inflow</dt><dd className="ui-num ui-tone-positive">{formatMinor(t.inflow, CURRENCY)}</dd></div>
-        <div><dt>Outflow</dt><dd className="ui-num ui-tone-negative">{formatMinor(t.outflow, CURRENCY)}</dd></div>
+        <div><dt>Inflow</dt><dd className="ui-num">{formatMinor(t.inflow, CURRENCY)}</dd></div>
+        <div><dt>Outflow</dt><dd className="ui-num">{formatMinor(t.outflow, CURRENCY)}</dd></div>
         <div><dt>Net</dt><dd className={"ui-num " + tone(t.net)}>{formatMinor(t.net, CURRENCY)}</dd></div>
         <div><dt>Entries</dt><dd className="ui-num">{t.count}</dd></div>
       </dl>
-      {BIND.txn === null ? null : <div className={"ui-recon " + (rec.balanced ? "ui-tone-positive" : "ui-tone-negative")} role="status"><strong>{rec.balanced ? "Balanced" : "Out of balance"}</strong> · delta {formatMinor(rec.delta, CURRENCY)}</div>}
-      <div className="ui-row" role="group" aria-label="Filter by status">
+      {BIND.txn === null ? null : <div className={"ui-recon ui-recon--" + (rec.balanced ? "positive" : "negative")} role="status"><strong>{rec.balanced ? "Balanced" : "Out of balance"}</strong>{rec.balanced ? null : <span>by {formatMinor(rec.delta, CURRENCY)}</span>}</div>}
+      <div className="ui-ledger-grid">
+        <div>
+          <div className="ui-band"><h3>By period</h3><div className="ui-seg" role="group" aria-label="Rollup period">{PERIODS.map((p) => (
+          <button key={p} type="button" className="ui-pill" aria-pressed={state.period === p} onClick={() => setState(reduceLedger(state, { type: "period", period: p }))}>{p}</button>
+        ))}</div></div>
+          <div className="ui-table-wrap"><table className="ui-table ui-rollup"><caption className="ui-sr">By period</caption>
+          <thead><tr><th scope="col">Period</th><th scope="col">In</th><th scope="col">Out</th><th scope="col">Net</th><th scope="col">Entries</th></tr></thead>
+          <tbody>{rollup(state).map((r) => (
+            <tr key={r.period}><th scope="row">{formatPeriod(r.period)}</th><td className="ui-num">{formatMinor(r.inflow, CURRENCY)}</td><td className="ui-num">{formatMinor(r.outflow, CURRENCY)}</td><td className={"ui-num " + tone(r.net)}>{formatMinor(r.net, CURRENCY)}</td><td className="ui-num">{r.count}</td></tr>
+          ))}</tbody>
+        </table></div>
+        </div>
+        <div>
+          <div className="ui-band"><h3>Entries</h3><div className="ui-row"><div className="ui-row" role="group" aria-label="Filter by status">
         {statusCounts(state).map(({ status, count }) => (
           <button key={status} type="button" className="ui-pill" aria-pressed={state.statuses.includes(status)} onClick={() => setState(reduceLedger(state, { type: "toggle-status", status }))}>{status} {count}</button>
         ))}
         <button type="button" className="ui-pill" onClick={() => setState(reduceLedger(state, { type: "clear-status" }))}>All</button>
-      </div>
-      ${actionBar()}
-      <div className="ui-ledger-grid">
-        <table className="ui-table ui-rollup"><caption className="ui-eyebrow">Rollup</caption>
-          <thead><tr><th scope="col">Period</th><th scope="col">In</th><th scope="col">Out</th><th scope="col">Net</th><th scope="col">#</th></tr></thead>
-          <tbody>{rollup(state).map((r) => (
-            <tr key={r.period}><th scope="row">{r.period}</th><td className="ui-num">{formatMinor(r.inflow, CURRENCY)}</td><td className="ui-num">{formatMinor(r.outflow, CURRENCY)}</td><td className={"ui-num " + tone(r.net)}>{formatMinor(r.net, CURRENCY)}</td><td className="ui-num">{r.count}</td></tr>
-          ))}</tbody>
-        </table>
-        <table className="ui-table ui-entries"><caption className="ui-eyebrow">Entries</caption>
-          <thead><tr>{COLUMNS.map((f) => <th key={f.key} scope="col">{f.label}</th>)}</tr></thead>
+          </div>
+          ${actionBar()}</div></div>
+          <div className="ui-table-wrap"><table className="ui-table ui-entries"><caption className="ui-sr">Entries</caption>
+          <thead><tr>{COLUMNS.map((f) => <th key={f.key} scope="col" className={f.key === BIND.amount.key ? "ui-cell-num" : undefined}>{f.label}</th>)}</tr></thead>
           <tbody>{visibleEntries(state).map((row) => (
             <tr key={row.id} data-sealed={isSealed(state, row)}>{COLUMNS.map((f) => (
-              <td key={f.key} data-label={f.label} className={f.key === BIND.amount.key ? "ui-num " + tone(amountOf(state, row)) : undefined}>{show(f, row)}</td>
+              <td key={f.key} data-label={f.label} className={f.key === BIND.amount.key ? "ui-num ui-cell-num" + (amountOf(state, row) > 0n ? " ui-tone-positive" : "") : undefined}>{f.key === BIND.status.key ? <span className={"ui-chip ui-chip--" + chipTone(String(row.values[f.key] ?? ""))}>{show(f, row)}</span> : show(f, row)}</td>
             ))}</tr>
           ))}</tbody>
-        </table>
+        </table></div>
+        </div>
       </div>
       ${slotsJsx(s, "aside")}${slotsJsx(s, "footer")}
     </section>
@@ -233,7 +235,7 @@ function drawer(s: ResolvedScreen, edg: Edg, dna: DesignDna): string {
   const sections = s.sections.map((sec) => `{ id: ${lit(sec.id)}, title: ${lit(sec.title)}, fields: ${refs(sec.fields)} }`).join(", ");
   const rels = s.relations.map((r) => `{ id: ${lit(r.id)}, label: ${lit(r.label)}, via: ${lit(r.via.key)}, columns: [${r.columns.map((f) => fieldLiteral(f)).join(", ")}] }`).join(", ");
   const relProps = s.relations.map((r) => `  readonly ${pascal(r.id).charAt(0).toLowerCase()}${pascal(r.id).slice(1)}Rows: Promise<readonly Row[]>;`).join("\n");
-  return `${header(s, edg, dna, ["actionStates", "createDrawer", "reduceDrawer", "relatedRows", "trapFocus"], ["DrawerEvent", "DrawerState"], ["use", "useState"])}
+  return `${header(s, edg, dna, ["actionStates", "createDrawer", "isFigure", "reduceDrawer", "relatedRows", "trapFocus"], ["DrawerEvent", "DrawerState"], ["use", "useState"])}
 const COLUMNS: readonly FieldDef[] = ${refs(s.columns)};
 const SECTIONS: readonly { readonly id: string; readonly title: string; readonly fields: readonly FieldDef[] }[] = [${sections}];
 const RELATIONS: readonly { readonly id: string; readonly label: string; readonly via: string; readonly columns: readonly FieldDef[] }[] = [${rels}];
@@ -253,10 +255,12 @@ ${s.relations.map((r) => `    ${lit(r.id)}: use(relations.${pascal(r.id).charAt(
     <section data-dna={DNA_ID} className="ui-card ui-drawer-organ" data-organ="entity-detail-drawer" data-testid="organ-entity-detail-drawer" aria-labelledby=${lit(`${s.spec.id}-title`)}>
       ${slotsJsx(s, "header")}
       <h2 id=${lit(`${s.spec.id}-title`)}>{${lit(s.spec.title)}}</h2>
-      {list.length === 0 ? <p className="ui-state">Nothing here yet.</p> : (
+      {list.length === 0 ? <p className="ui-state">Nothing here yet.</p> : (<>
+        <div className="ui-record ui-record-head" aria-hidden="true">{COLUMNS.map((f) => <span key={f.key} className={isFigure(f) ? "ui-num" : undefined}>{f.label}</span>)}</div>
         <ul className="ui-record-list" role="list">{list.map((r) => (
           <li key={r.id}><button type="button" className="ui-record" aria-haspopup="dialog" onClick={() => open(r)}>{COLUMNS.map((f, i) => <span key={f.key} className={i === 0 ? "ui-record-title" : "ui-tone-muted"}>{show(f, r)}</span>)}</button></li>
         ))}</ul>
+        </>
       )}
       {state.status === "closed" ? null : (
         <>
@@ -314,6 +318,7 @@ function approval(s: ResolvedScreen, edg: Edg, dna: DesignDna): string {
   return `${header(s, edg, dna, ["actionStates", "counts", "createQueue", "decisionRequest", "diffLines", "reduceQueue", "toItem"], ["ApprovalEvent", "ApprovalState"], ["use", "useState"])}
 const KEYS = { title: ${k("title")}, reversibility: ${k("reversibility")}, before: ${k("before")}, after: ${k("after")} } as const;
 const BADGE = { reversible: "Reversible", money: "Moves money", "one_way_door": "One-way door" } as const;
+const TONE = { reversible: "positive", money: "caution", "one_way_door": "negative" } as const;
 
 export function ${name}({ rows, grants, send${sl(s)} }: ${name}Props): ReactElement {
   const initial = use(rows);
@@ -342,10 +347,10 @@ export function ${name}({ rows, grants, send${sl(s)} }: ${name}Props): ReactElem
         return (
           <li key={item.id} className="ui-approval" data-state={decision === undefined ? "pending" : decision.verdict === "approve" ? "approved" : "rejected"}>
             <article>
-              <header className="ui-toolbar"><h3>{item.title}</h3><span className="ui-badge">{BADGE[item.reversibility]}</span></header>
+              <header className="ui-toolbar"><h3>{item.title}</h3><span className={"ui-chip ui-chip--" + (TONE[item.reversibility])}>{BADGE[item.reversibility]}</span></header>
               <div className="ui-diff" role="group" aria-label="Change summary">
-                <div><p className="ui-eyebrow">Before</p><ul>{diff.filter((d) => d.op !== "add").map((d, i) => <li key={i} className={"ui-diff-" + d.op}>{d.text}</li>)}</ul></div>
-                <div><p className="ui-eyebrow">After</p><ul>{diff.filter((d) => d.op !== "del").map((d, i) => <li key={i} className={"ui-diff-" + d.op}>{d.text}</li>)}</ul></div>
+                <div><p className="ui-hint">Before</p><ul>{diff.filter((d) => d.op !== "add").map((d, i) => <li key={i} className={"ui-diff-" + d.op}>{d.text}</li>)}</ul></div>
+                <div><p className="ui-hint">After</p><ul>{diff.filter((d) => d.op !== "del").map((d, i) => <li key={i} className={"ui-diff-" + d.op}>{d.text}</li>)}</ul></div>
               </div>
               {item.reversibility === "one_way_door" ? (
                 <label className="ui-confirm"><input type="checkbox" checked={confirmed.has(item.id)} onChange={(e) => { const next = new Set(confirmed); if (e.currentTarget.checked) next.add(item.id); else next.delete(item.id); setConfirmed(next); }} /> I understand this cannot be undone</label>
@@ -387,20 +392,20 @@ export function ${name}({ rows${sl(s)} }: ${name}Props): ReactElement {
       ${slotsJsx(s, "header")}
       <div className="ui-toolbar">
         <h2 id=${lit(`${s.spec.id}-title`)}>{${lit(s.spec.title)}}</h2>
-        {anomalies > 0 ? <p className="ui-badge ui-tone-negative" role="alert">{anomalies} anomalies</p> : <p className="ui-badge ui-tone-positive">All within range</p>}
+        {anomalies > 0 ? <p className="ui-chip ui-chip--negative" role="alert">{anomalies} to look at</p> : <p className="ui-chip ui-chip--positive">All within range</p>}
       </div>
       <ul className="ui-kpi-grid" role="list">{kpis.map((k) => {
         const sp = sparkline(k.series, k.floor);
         return (
           <li key={k.key} className="ui-kpi" data-anomaly={k.anomaly}>
-            <p className="ui-eyebrow">{k.label}</p>
+            <p className="ui-kpi-label">{k.label}</p>
             <p className="ui-kpi-value ui-num">{k.measured === null ? "—" : fmt(k.field, k.measured)}</p>
-            <p className="ui-row"><span className={"ui-badge ui-tone-" + (k.trend === "improving" ? "positive" : k.trend === "worsening" ? "negative" : "muted")}>{k.deltaBp === null ? "—" : formatBasisPoints(k.deltaBp, true)}</span>{k.floor === null ? null : <span className="ui-hint">floor {fmt(k.field, k.floor)}</span>}</p>
+            <p className="ui-row"><span className={"ui-chip ui-chip--plain ui-chip--" + (k.trend === "improving" ? "positive" : k.trend === "worsening" ? "negative" : "muted")}>{k.deltaBp === null ? "—" : formatBasisPoints(k.deltaBp, true)}</span>{k.floor === null ? null : <span className="ui-hint">floor {fmt(k.field, k.floor)}</span>}</p>
             <svg className="ui-spark" viewBox={"0 0 " + sp.width + " " + sp.height} role="img" aria-label={k.label + " trend"}>
               {sp.floorY === null ? null : <line x1={0} x2={sp.width} y1={sp.floorY} y2={sp.floorY} className="ui-spark-floor" />}
               <path d={sp.path} className="ui-spark-line" />
             </svg>
-            {k.anomaly ? <p className="ui-kpi-alert ui-tone-negative"><strong>Anomaly:</strong> {k.floorStatus === "breach" ? "past floor" : "unusual swing"}</p> : null}
+            {k.anomaly ? <p className="ui-kpi-alert ui-tone-negative">{k.floorStatus === "breach" ? (k.better === "higher" ? "Below the floor" : "Over the limit") : "An unusual swing"}</p> : null}
           </li>
         );
       })}</ul>

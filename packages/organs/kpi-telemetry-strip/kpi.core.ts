@@ -15,6 +15,7 @@ export interface Kpi {
   readonly deltaBp: bigint | null;
   readonly floor: bigint | null;
   /** "meets" / "below" (the wrong side of the floor for this metric's direction) / "none". */
+  readonly better: MetricInput["better"];
   readonly floorStatus: "meets" | "breach" | "none";
   readonly trend: "improving" | "worsening" | "flat";
   readonly anomaly: boolean;
@@ -46,7 +47,7 @@ export function computeKpis(rows: readonly Row[], metrics: readonly MetricInput[
     const good = delta === null || delta === 0n ? null : (delta > 0n) === (m.better === "higher");
     const trend = good === null ? "flat" : good ? "improving" : "worsening";
     const anomaly = floorStatus === "breach" || (deltaBp !== null && m.alertBp > 0n && abs(deltaBp) >= m.alertBp);
-    return { key: m.field.key, label: m.label, field: m.field, series, measured, previous, delta, deltaBp, floor: m.floor, floorStatus, trend, anomaly };
+    return { key: m.field.key, label: m.label, field: m.field, series, measured, previous, delta, deltaBp, better: m.better, floor: m.floor, floorStatus, trend, anomaly };
   });
 }
 

@@ -1,9 +1,11 @@
 // HTML emitter: one complete, static, script-free preview page per screen — DNA CSS, organ CSS, semantic
 // landmarks and the organ markup. It is the crucible fixture and Genome v0 preview, never a product runtime.
-import { escapeHtml } from "../contract/index.ts";
+import { escapeHtml, titleCase } from "../contract/index.ts";
 import type { Capability } from "../contract/index.ts";
 import { emitCss } from "../dna/index.ts";
 import type { DesignDna } from "../dna/index.ts";
+import type { OrganId } from "../organs/index.ts";
+import { screenIcon } from "./icons.core.ts";
 import type { Edg } from "./schema.core.ts";
 import { organInput, validateScreen } from "./validate.core.ts";
 import type { Dataset, ResolvedScreen } from "./validate.core.ts";
@@ -12,6 +14,8 @@ export interface NavLink {
   readonly id: string;
   readonly title: string;
   readonly href: string;
+  /** The kind of screen, for its menu icon. */
+  readonly organ?: OrganId;
 }
 
 export interface HtmlOptions {
@@ -43,11 +47,11 @@ export function compileScreenToHtml(rawSpec: unknown, edg: Edg, dna: DesignDna, 
       ? '<p class="ui-state" role="status" aria-busy="true" data-state="loading">Loading…</p>'
       : screen.organ.render(organInput(screen, opts.data ?? {}, grants));
   const id = screen.spec.id;
-  const appTitle = opts.appTitle ?? edg.tenant;
+  const appTitle = opts.appTitle ?? titleCase(edg.name);
   const nav = (opts.nav ?? []).length === 0
     ? ""
-    : `<nav class="ui-nav" aria-label="Screens">${(opts.nav ?? []).map((n) => `<a href="${escapeHtml(n.href)}"${n.id === id ? ` aria-current="page"` : ""}>${escapeHtml(n.title)}</a>`).join("")}</nav>`;
-  const aside = slots(screen, "aside");
+    : `<nav class="ui-nav" aria-label="Screens">${(opts.nav ?? []).map((n) => `<a href="${escapeHtml(n.href)}"${n.id === id ? ` aria-current="page"` : ""}>${n.organ === undefined ? "" : screenIcon(n.organ)}${escapeHtml(n.title)}</a>`).join("")}</nav>`;
+  const aside = slots(screen, "aside"), footer = slots(screen, "footer");
   return `<!doctype html>
 <html lang="en" data-dna="${escapeHtml(dna.id)}" data-polarity="${dna.polarity}">
 <head>
@@ -67,17 +71,20 @@ ${emitCss(dna)}${screen.organ.css}.ui-layout { display: grid; grid-template-colu
 <body>
 <a class="ui-skip" href="#main">Skip to content</a>
 <div class="ui-shell">
-<header class="ui-header" role="banner">
-<div><span class="ui-eyebrow">${escapeHtml(appTitle)}</span><h1>${escapeHtml(screen.spec.title)}</h1></div>
-${nav}${slots(screen, "header")}
+<header class="ui-rail" role="banner">
+<div class="ui-app"><span class="ui-app-mark" aria-hidden="true">${escapeHtml(appTitle.slice(0, 1).toUpperCase())}</span>${escapeHtml(appTitle)}</div>
+${nav}
 </header>
-<main id="main" class="ui-main" tabindex="-1" data-screen="${escapeHtml(id)}" data-organ-root="${escapeHtml(screen.organ.id)}" data-testid="screen-${escapeHtml(id)}">
+<div class="ui-page">
+<div class="ui-bar"><h1>${escapeHtml(screen.spec.title)}</h1>${slots(screen, "header")}</div>
+<main id="main" class="ui-main" tabindex="-1" data-screen="${escapeHtml(id)}" data-organ-root="${escapeHtml(screen.organ.id)}" data-capability="${escapeHtml(screen.capability)}" data-testid="screen-${escapeHtml(id)}">
 <div class="ui-layout${aside === "" ? "" : " ui-layout--aside"}">
 ${body}
 ${aside === "" ? "" : `<aside aria-label="Notes">${aside}</aside>`}
 </div>
 </main>
-<footer class="ui-footer" role="contentinfo">${slots(screen, "footer")}<p>${escapeHtml(dna.name)} DNA · ${escapeHtml(screen.organ.id)} · capability <code>${escapeHtml(screen.capability)}</code></p></footer>
+${footer === "" ? "" : `<footer class="ui-footer" role="contentinfo">${footer}</footer>`}
+</div>
 </div>
 </body>
 </html>

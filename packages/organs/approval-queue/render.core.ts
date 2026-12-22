@@ -1,6 +1,6 @@
 // approval-queue HTML: one card per pending decision with reversibility badge, side-by-side diff,
 // approve (confirm for one-way doors) and reject (mandatory reason), plus a live queue counter.
-import { actionStates, attrs, esc, show, toneOfReversibility } from "../shared.core.ts";
+import { actionStates, attrs, esc, isFigure, show, toneOfReversibility } from "../shared.core.ts";
 import type { OrganInput } from "../shared.core.ts";
 import { MIN_REASON, counts, createQueue, diffLines, toItem } from "./approval.core.ts";
 import type { ApprovalItem } from "./approval.core.ts";
@@ -26,14 +26,14 @@ export function renderApprovalQueue(input: OrganInput): string {
     const row = input.rows[i];
     const diff = diffLines(item.before, item.after);
     const side = (ops: readonly string[]): string => diff.filter((d) => ops.includes(d.op)).map((d) => `<li class="ui-diff-${d.op}"><span class="ui-sr">${d.op === "add" ? "added" : d.op === "del" ? "removed" : "unchanged"}: </span>${esc(d.text)}</li>`).join("");
-    const meta = row === undefined ? "" : extra.map((f) => `<div><dt>${esc(f.label)}</dt><dd class="${f.kind === "money_minor" || f.kind === "int" ? "ui-num" : ""}">${show(f, row)}</dd></div>`).join("");
+    const meta = row === undefined ? "" : extra.map((f) => `<div><dt>${esc(f.label)}</dt><dd class="${isFigure(f) ? "ui-num" : ""}">${show(f, row)}</dd></div>`).join("");
     const tone = toneOfReversibility(item.reversibility);
     const gated = (s: typeof approve): string => (s === undefined || s.enabled ? "" : `aria-disabled="true" title="${esc(s.reason)}"`);
     return `<li class="ui-approval" ${attrs({ "data-item": item.id, "data-reversibility": item.reversibility, "data-state": "pending", "data-testid": `${id}-item-${item.id}` })}>
 <article aria-labelledby="${esc(`${id}-${item.id}-t`)}">
-<header class="ui-toolbar"><h3 id="${esc(`${id}-${item.id}-t`)}">${esc(item.title)}</h3><span class="ui-badge ui-tone-${tone}" data-badge>${esc(BADGE[item.reversibility])}</span></header>
+<header class="ui-toolbar"><h3 id="${esc(`${id}-${item.id}-t`)}">${esc(item.title)}</h3><span class="ui-chip ui-chip--${tone}" data-badge>${esc(BADGE[item.reversibility])}</span></header>
 ${meta === "" ? "" : `<dl class="ui-approval-meta">${meta}</dl>`}
-<div class="ui-diff" role="group" aria-label="Change summary"><div><p class="ui-eyebrow">Before</p><ul>${side(["same", "del"])}</ul></div><div><p class="ui-eyebrow">After</p><ul>${side(["same", "add"])}</ul></div></div>
+<div class="ui-diff" role="group" aria-label="Change summary"><div><p class="ui-hint">Before</p><ul>${side(["same", "del"])}</ul></div><div><p class="ui-hint">After</p><ul>${side(["same", "add"])}</ul></div></div>
 ${item.reversibility === "one_way_door" ? `<label class="ui-confirm"><input type="checkbox" data-confirm> I understand this cannot be undone</label>` : ""}
 <label class="ui-label" data-reason-wrap hidden>Reason for rejecting (required)<textarea class="ui-textarea" data-reason minlength="${MIN_REASON}" aria-describedby="${esc(`${id}-${item.id}-err`)}"></textarea></label>
 <p class="ui-error" id="${esc(`${id}-${item.id}-err`)}" data-error role="alert"></p>
@@ -52,21 +52,22 @@ ${items.length === 0 ? `<p class="ui-state" data-state="empty">Nothing waiting f
 </section>`;
 }
 
-export const APPROVAL_CSS = `.ui-counter { font-weight: 700; font-variant-numeric: tabular-nums; }
+export const APPROVAL_CSS = `.ui-counter { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 .ui-approval-list { list-style: none; margin: var(--ui-space-3) 0 0; padding: 0; display: grid; gap: var(--ui-space-3); }
-.ui-approval { background: var(--ui-raised); border: var(--ui-card-border); border-radius: var(--ui-radius-card); padding: var(--ui-space-4); }
+.ui-approval { background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-card); padding: var(--ui-space-4); }
 .ui-approval article { display: grid; gap: var(--ui-space-3); }
-.ui-approval[data-state="approved"] { box-shadow: inset 4px 0 0 var(--ui-positive); }
-.ui-approval[data-state="rejected"] { box-shadow: inset 4px 0 0 var(--ui-negative); }
+.ui-approval h3 { font-size: var(--ui-step-1); }
+.ui-approval[data-state="approved"] { background: var(--ui-positive-soft); }
+.ui-approval[data-state="rejected"] { background: var(--ui-negative-soft); }
 .ui-approval[data-state="approved"] [data-decide], .ui-approval[data-state="rejected"] [data-decide] { display: none; }
-.ui-approval-meta { display: flex; flex-wrap: wrap; gap: var(--ui-space-4); }
+.ui-approval-meta { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-5); }
 .ui-approval-meta dt { font-size: var(--ui-step-n1); color: var(--ui-muted); }
-.ui-approval-meta dd { font-weight: 700; }
+.ui-approval-meta dd { font-weight: 500; }
 .ui-diff { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-3); }
-.ui-diff ul { list-style: none; margin: 0; padding: var(--ui-space-2); border-radius: var(--ui-radius-control); background: var(--ui-canvas); font-family: var(--ui-font-mono); font-size: var(--ui-step-n1); min-height: 2.5em; }
-.ui-diff li { padding: 2px var(--ui-space-1); white-space: pre-wrap; }
-.ui-diff-del { color: var(--ui-negative); text-decoration: line-through; } .ui-diff-add { color: var(--ui-positive); font-weight: 700; } .ui-diff-same { color: var(--ui-muted); }
-.ui-confirm { display: flex; gap: var(--ui-space-2); align-items: center; color: var(--ui-negative); font-weight: 600; }
+.ui-diff ul { list-style: none; margin: var(--ui-space-1) 0 0; padding: var(--ui-space-2); border-radius: min(var(--ui-radius-control), 12px); background: var(--ui-canvas); font-family: var(--ui-font-mono); font-size: var(--ui-step-n1); min-height: 2.5em; }
+.ui-diff li { padding: 2px var(--ui-space-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ui-diff-del { color: var(--ui-negative); text-decoration: line-through; } .ui-diff-add { color: var(--ui-positive); font-weight: 600; } .ui-diff-same { color: var(--ui-muted); }
+.ui-confirm { display: flex; gap: var(--ui-space-2); align-items: center; min-height: var(--ui-control); font-weight: 500; }
 .ui-error:empty { display: none; }
-@media (max-width: 640px) { .ui-diff { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .ui-diff { grid-template-columns: 1fr; } .ui-approval { padding: var(--ui-space-3); } }
 `;

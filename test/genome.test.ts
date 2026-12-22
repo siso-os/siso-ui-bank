@@ -49,7 +49,7 @@ describe("genome: the three example apps are complete, locked, twin-mode genomes
 describe("genome.lock: SHA-256 integrity", () => {
   it("a one-byte edit, a new file and a deleted file are all caught", () => {
     const g = agency();
-    assert.deepEqual(codes({ ...g, "brand.json": (g["brand.json"] ?? "").replace("obsidian-studio", "warm-atelier") }), ["lock-mismatch"]);
+    assert.deepEqual(codes({ ...g, "brand.json": (g["brand.json"] ?? "").replace("linear.app", "stripe") }), ["lock-mismatch"]);
     assert.ok(codes({ ...g, "screens/extra.spec.json": g["screens/pulse.spec.json"] ?? "" }).includes("lock-mismatch"), "an unlocked extra file");
     const { ["data.json"]: _gone, ...noData } = g;
     assert.ok(codes(noData).includes("lock-mismatch"));

@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ScreenSpecError, compileScreenToHtml, compileScreenToReact, parseDataset, parseEdg, validateScreen } from "../packages/compiler/index.ts";
 import type { Edg, IssueCode } from "../packages/compiler/index.ts";
-import { preset } from "../packages/dna/index.ts";
+import { emitCss, preset } from "../packages/dna/index.ts";
 
 /** A Bedrock EDG v2 graph (siso-ecosystem/packages/edg/spec.ts accepts this exact shape). */
 const graph = (entities: Record<string, unknown>): Record<string, unknown> => ({
@@ -145,7 +145,18 @@ describe("compiler: HTML emitter", () => {
   const html = compileScreenToHtml(SCREEN, edg, dna, { data, nav: [{ id: "orders", title: "Orders", href: "orders.html" }, { id: "kpi", title: "Pulse", href: "kpi.html" }] });
   it("is a complete, landmarked, responsive document", () => {
     assert.ok(html.startsWith("<!doctype html>\n<html lang=\"en\" data-dna=\"signal-commerce\""));
-    for (const needle of ['<meta name="viewport" content="width=device-width, initial-scale=1">', 'role="banner"', '<main id="main"', 'role="contentinfo"', '<nav class="ui-nav" aria-label="Screens">', 'aria-current="page"', 'class="ui-skip" href="#main"', 'data-testid="screen-orders"', 'data-organ="record-table"', "@media (max-width: 640px)"]) assert.ok(html.includes(needle), needle);
+    for (const needle of ['<meta name="viewport" content="width=device-width, initial-scale=1">', 'role="banner"', '<main id="main"', '<nav class="ui-nav" aria-label="Screens">', 'aria-current="page"', 'class="ui-skip" href="#main"', 'data-testid="screen-orders"', 'data-organ="record-table"', "@media (max-width: 640px)"]) assert.ok(html.includes(needle), needle);
+  });
+  it("says the title once, names the app in plain words and shows no build notes", () => {
+    assert.equal(html.match(/<h1>/g)?.length, 1);
+    assert.match(html, /<div class="ui-app"><span class="ui-app-mark" aria-hidden="true">R<\/span>Roastery shop<\/div>/);
+    assert.doesNotMatch(html, /shop_id|DNA ·|capability <code>|role="contentinfo"/);
+    const signed = compileScreenToHtml(screen({ escapeSlots: [{ id: "legal", region: "footer", component: "Legal", note: "Terms" }] }), edg, dna, { data });
+    assert.match(signed, /<footer class="ui-footer" role="contentinfo"><div class="ui-slot"/, "a footer appears when the screen has something to put in it");
+  });
+  it("gives every kind of screen the table basics, not only the record table", () => {
+    const base = emitCss(dna);
+    for (const rule of [".ui-table {", ".ui-table td {", ".ui-table th {", ".ui-table-wrap {"]) assert.ok(base.includes(rule), rule);
   });
   it("carries exact money and is deterministic", () => {
     assert.ok(html.includes("$19.99"));

@@ -21,7 +21,7 @@ export function renderWizard(input: OrganInput): string {
   const submit = actionStates(input.actions.filter((a) => a.kind === "write"), input.grants)[0];
   const progress = steps.map((st, i) => `<li ${attrs({ "data-step-ind": i, "aria-current": i === 0 ? "step" : null })}><span class="ui-step-num">${i + 1}</span><span>${esc(st.title)}</span></li>`).join("");
   const fieldsets = steps.map((st, i) => `<fieldset class="ui-step" ${attrs({ "data-step": i, "data-step-id": st.id, hidden: i !== 0, "data-testid": `${id}-step-${st.id}` })}>
-<legend><h3>${esc(st.title)}</h3></legend>
+<legend class="ui-sr"><h3>${esc(st.title)}</h3></legend>
 ${st.fields.map((f) => `<div class="ui-field"><label class="ui-label" for="${esc(`${id}-f-${f.key}`)}">${esc(f.label)}${f.required ? ` <span aria-hidden="true" class="ui-tone-negative">*</span>` : ""}</label>${control(id, f)}<p class="ui-error" id="${esc(`${id}-e-${f.key}`)}" data-error-for="${esc(f.key)}"></p></div>`).join("")}
 </fieldset>`).join("");
   return `<section class="ui-card ui-wizard" ${attrs({ "data-organ": "form-wizard", "data-testid": "organ-form-wizard", "data-scope": id, "aria-labelledby": `${id}-title` })}>
@@ -37,21 +37,23 @@ ${fieldsets}
 </div>
 </form>
 <div class="ui-live" role="status" aria-live="polite" data-live data-testid="${esc(id)}-live"></div>
-<details class="ui-draft"><summary>Draft (JSON)</summary><pre class="ui-num" data-draft>{}</pre></details>
+<details class="ui-draft" hidden><summary>Draft (JSON)</summary><pre class="ui-num" data-draft>{}</pre></details>
 <div data-result hidden><p class="ui-eyebrow">Submitted payload</p><p class="ui-num">Idempotency-Key: <span data-idem data-testid="${esc(id)}-idem"></span></p><pre class="ui-num" data-payload></pre></div>
 </section>`;
 }
 
-export const WIZARD_CSS = `.ui-progress { list-style: none; display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin: var(--ui-space-3) 0; padding: 0; counter-reset: step; }
-.ui-progress li { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-3) var(--ui-space-1) var(--ui-space-1); border-radius: var(--ui-radius-chip); background: var(--ui-raised); color: var(--ui-muted); font-weight: 600; font-size: var(--ui-step-n1); }
-.ui-progress li[aria-current="step"] { background: var(--ui-accent); color: var(--ui-on-accent); }
+export const WIZARD_CSS = `.ui-wizard { max-width: 720px; }
+.ui-progress { list-style: none; display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-4); margin: 0 0 var(--ui-space-5); padding: 0; counter-reset: step; }
+.ui-progress li { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-muted); font-weight: 500; }
+.ui-progress li[aria-current="step"] { color: var(--ui-ink); }
+.ui-progress li[aria-current="step"] .ui-step-num { background: var(--ui-fill); color: var(--ui-on-fill); border-color: var(--ui-fill); }
 .ui-progress li[data-done="true"] { color: var(--ui-positive); }
-.ui-step-num { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 999px; background: var(--ui-canvas); color: var(--ui-ink); font-variant-numeric: tabular-nums; }
+.ui-step-num { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 999px; border: 1px solid var(--ui-line-strong); font-size: var(--ui-step-n1); font-variant-numeric: tabular-nums; }
 .ui-step { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--ui-space-3) var(--ui-space-4); }
 .ui-step legend { padding: 0; margin-bottom: var(--ui-space-3); }
 .ui-field { display: grid; gap: var(--ui-space-1); align-content: start; }
 .ui-field > .ui-label { display: block; }
 .ui-money-input { display: flex; align-items: center; gap: var(--ui-space-2); }
 .ui-wizard-nav { margin-top: var(--ui-space-4); }
-.ui-draft pre, [data-payload] { white-space: pre-wrap; word-break: break-all; background: var(--ui-canvas); padding: var(--ui-space-3); border-radius: var(--ui-radius-control); font-size: var(--ui-step-n1); }
+.ui-draft pre, [data-payload] { white-space: pre-wrap; word-break: break-all; background: var(--ui-canvas); padding: var(--ui-space-3); border-radius: min(var(--ui-radius-control), 12px); font-size: var(--ui-step-n1); }
 `;

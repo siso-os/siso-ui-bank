@@ -39,7 +39,7 @@ describe("dna: the four presets", () => {
     });
   }
   it("are wildly distinct: every pair differs on at least 4 of 8 design axes", () => {
-    const axes = (s: BrandDnaSpec): string[] => [s.polarity, s.density, s.radius, s.border, s.elevation, s.motion, s.typography.display, s.typeScale.ratio];
+    const axes = (s: BrandDnaSpec): string[] => [s.polarity, s.density, JSON.stringify(s.radius), s.border, s.elevation, s.motion, s.typography.display, s.typeScale.ratio];
     for (const a of PRESET_IDS) for (const b of PRESET_IDS) {
       if (a >= b) continue;
       const xa = axes(presetSpec(a)), xb = axes(presetSpec(b));

@@ -24,6 +24,13 @@ export function formatIsoDate(d: IsoDate): string {
   return `${Number(day)} ${MONTHS[Number(mo) - 1] ?? ""} ${y}`;
 }
 
+/** A bucket key as people write it: "2026-11" -> "Nov 2026", "2026-11-03" -> "3 Nov 2026", "2026" -> "2026". */
+export function formatPeriod(key: string): string {
+  if (isIsoDate(key)) return formatIsoDate(key);
+  const m = /^(\d{4})-(\d{2})$/.exec(key);
+  return m === null ? key : `${MONTHS[Number(m[2]) - 1] ?? ""} ${m[1] ?? ""}`;
+}
+
 /** The bucket key of a date for a period rollup. */
 export function periodOf(d: IsoDate, period: "day" | "month" | "year"): string {
   if (period === "day") return d;
