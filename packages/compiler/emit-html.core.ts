@@ -8,6 +8,8 @@ import type { OrganId } from "../organs/index.ts";
 import { screenIcon } from "./icons.core.ts";
 import { LIVE_CSS, LIVE_JS } from "./live.core.ts";
 import type { Edg } from "./schema.core.ts";
+import { shellCss } from "./shell.core.ts";
+import type { ShellId } from "./shell.core.ts";
 import { organInput, validateScreen } from "./validate.core.ts";
 import type { Dataset, ResolvedScreen } from "./validate.core.ts";
 
@@ -29,6 +31,8 @@ export interface HtmlOptions {
   readonly grants?: readonly Capability[];
   readonly nav?: readonly NavLink[];
   readonly appTitle?: string;
+  /** Where the menu is. A sidebar when not given. */
+  readonly shell?: ShellId;
   /** Adds the small script that makes filters, tabs, forms and decisions answer. The crucible judges pages without it. */
   readonly live?: boolean;
 }
@@ -53,10 +57,11 @@ export function compileScreenToHtml(rawSpec: unknown, edg: Edg, dna: DesignDna, 
   const appTitle = opts.appTitle ?? titleCase(edg.name);
   const nav = (opts.nav ?? []).length === 0
     ? ""
-    : `<nav class="ui-nav" aria-label="Screens">${(opts.nav ?? []).map((n) => `<a href="${escapeHtml(n.href)}"${n.id === id ? ` aria-current="page"` : ""}>${n.organ === undefined ? "" : screenIcon(n.organ)}${escapeHtml(n.title)}</a>`).join("")}</nav>`;
+    : `<nav class="ui-nav" aria-label="Screens">${(opts.nav ?? []).map((n) => `<a href="${escapeHtml(n.href)}"${n.id === id ? ` aria-current="page"` : ""}>${n.organ === undefined ? "" : screenIcon(n.organ)}<span>${escapeHtml(n.title)}</span></a>`).join("")}</nav>`;
+  const shell = opts.shell ?? "sidebar";
   const aside = slots(screen, "aside"), footer = slots(screen, "footer");
   return `<!doctype html>
-<html lang="en" data-dna="${escapeHtml(dna.id)}" data-polarity="${dna.polarity}">
+<html lang="en" data-dna="${escapeHtml(dna.id)}" data-polarity="${dna.polarity}" data-shell="${shell}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -64,7 +69,7 @@ export function compileScreenToHtml(rawSpec: unknown, edg: Edg, dna: DesignDna, 
 <meta name="color-scheme" content="${dna.polarity}">
 <title>${escapeHtml(screen.spec.title)} · ${escapeHtml(appTitle)}</title>
 <style>
-${emitCss(dna)}${screen.organ.css}${opts.live === true ? LIVE_CSS : ""}.ui-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-gutter); }
+${emitCss(dna)}${screen.organ.css}${opts.live === true ? LIVE_CSS : ""}${shellCss(opts.live === true ? "all" : shell)}.ui-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-gutter); }
 .ui-layout--aside { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .ui-layout--aside > :first-child { flex: 999 1 0; }
 .ui-layout--aside > aside { flex: 1 1 240px; }
@@ -75,7 +80,7 @@ ${emitCss(dna)}${screen.organ.css}${opts.live === true ? LIVE_CSS : ""}.ui-layou
 <a class="ui-skip" href="#main">Skip to content</a>
 <div class="ui-shell">
 <header class="ui-rail" role="banner">
-<div class="ui-app"><span class="ui-app-mark" aria-hidden="true">${escapeHtml(appTitle.slice(0, 1).toUpperCase())}</span>${escapeHtml(appTitle)}</div>
+<div class="ui-app"><span class="ui-app-mark" aria-hidden="true">${escapeHtml(appTitle.slice(0, 1).toUpperCase())}</span><span>${escapeHtml(appTitle)}</span></div>
 ${nav}
 </header>
 <div class="ui-page">

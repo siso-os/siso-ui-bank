@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { AA_TEXT, DnaError, LOOK_IDS, contrastRatio, emitCss, isLookId, look, lookSpec, parseBrandDna, parseLooks } from "../packages/dna/index.ts";
-import { compileApp, resolveBrand } from "../packages/compiler/index.ts";
+import { SHELL_IDS, compileApp, resolveBrand } from "../packages/compiler/index.ts";
 import { chipTone } from "../packages/organs/index.ts";
 
 describe("UI Hub's looks as brands", () => {
@@ -33,6 +34,31 @@ describe("UI Hub's looks as brands", () => {
     assert.throws(() => parseLooks({ looks: [{ i: "x" }] }), /an id and a name/);
     assert.throws(() => parseLooks({ looks: [{ i: "x", n: "X", c: "red" }] }), /#rrggbb/);
     assert.throws(() => parseLooks([]), DnaError);
+  });
+});
+
+describe("shells", () => {
+  const read = (p: string): unknown => JSON.parse(readFileSync(new URL(`../examples/clinic-portal/${p}`, import.meta.url), "utf8"));
+  const app = (brand: unknown, live = false): string => compileApp({ edg: read("edg.json"), brand, data: read("data.json"), screens: [read("screens/ops.spec.json"), read("screens/changes.spec.json")], live }).files["ops.html"] ?? "";
+  it("is one word in brand.json, and changes where the menu is and nothing else", () => {
+    const bare = (h: string): string => h.replace(/ data-shell="\w+"/, "").replace(/<style>[^]*?<\/style>/, "");
+    const plain = app({ look: "stripe" });
+    assert.match(plain, /<html [^>]*data-shell="sidebar">/, "a sidebar when none is written");
+    for (const shell of SHELL_IDS) {
+      const page = app({ look: "stripe", shell });
+      assert.match(page, new RegExp(`<html [^>]*data-shell="${shell}">`));
+      assert.equal(bare(page), bare(plain), shell);
+      for (const other of SHELL_IDS) assert.equal(page.includes(`[data-shell="${other}"] .ui-`), other === shell && shell !== "sidebar", `${shell} page, ${other} styles`);
+    }
+  });
+  it("goes with a preset or a whole brand too, and is refused when there is no such shell", () => {
+    assert.match(app({ preset: "clinical-grid", shell: "dock" }), /data-shell="dock"/);
+    assert.match(app({ ...lookSpec("stripe"), shell: "tabs" }), /data-shell="tabs"/);
+    assert.throws(() => app({ look: "stripe", shell: "drawer" }), /shell: "drawer" is not one of sidebar, inset, rail, topbar, tabs, dock/);
+  });
+  it("is all six in a live preview, so it can change while you watch", () => {
+    const page = app({ look: "stripe" }, true);
+    for (const id of SHELL_IDS) if (id !== "sidebar") assert.ok(page.includes(`[data-shell="${id}"] .ui-rail`), id);
   });
 });
 

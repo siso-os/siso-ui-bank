@@ -149,7 +149,7 @@ describe("compiler: HTML emitter", () => {
   });
   it("says the title once, names the app in plain words and shows no build notes", () => {
     assert.equal(html.match(/<h1>/g)?.length, 1);
-    assert.match(html, /<div class="ui-app"><span class="ui-app-mark" aria-hidden="true">R<\/span>Roastery shop<\/div>/);
+    assert.match(html, /<div class="ui-app"><span class="ui-app-mark" aria-hidden="true">R<\/span><span>Roastery shop<\/span><\/div>/);
     assert.doesNotMatch(html, /shop_id|DNA ·|capability <code>|role="contentinfo"/);
     const signed = compileScreenToHtml(screen({ escapeSlots: [{ id: "legal", region: "footer", component: "Legal", note: "Terms" }] }), edg, dna, { data });
     assert.match(signed, /<footer class="ui-footer" role="contentinfo"><div class="ui-slot"/, "a footer appears when the screen has something to put in it");

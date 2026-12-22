@@ -33,7 +33,7 @@ Change `examples/agency-ops/brand.json` to another look and run it again.
 | File | What it says | Size |
 |---|---|---|
 | `edg.json` | The things your business keeps, their fields, and who may do what | once per app |
-| `brand.json` | The look: one from UI Hub, or your own colours and fonts | one line |
+| `brand.json` | The look: one from UI Hub, or your own colours and fonts. And the shell: where the menu is | one line |
 | `screens/*.spec.json` | Which kind of screen, which columns, which buttons | 20 to 35 lines each |
 
 You get one preview page per screen (390 to 1440 wide) and one React 19 component per screen, with reads through
@@ -92,6 +92,25 @@ The UI reads it as follows:
 | `{ "look": "linear.app" }` | One of UI Hub's 133 looks: its grounds, lines, corners, type and button colour |
 | `{ "preset": "warm-atelier" }` | One of the four below, made here |
 | A full brand | Your own seven colours, fonts, density and corners. `node bin/ui-dna-extract.ts samples.json` drafts one |
+
+## Shells
+
+A shell is where the menu is. Add one word to any of the three above; without it you get a sidebar.
+
+![The same kind of app in six shells: sidebar, inset, rail, top bar, tabs and dock](docs/assets/shells.webp)
+
+| You write | You get |
+|---|---|
+| `{ "look": "stripe", "shell": "sidebar" }` | The menu down the left |
+| `"inset"` | The same menu on the ground, with the page as a sheet beside it |
+| `"rail"` | Icons with their names under them; a bar at the foot on a phone |
+| `"topbar"` | One bar across the top and the page in the middle |
+| `"tabs"` | The app's name, with the screens as tabs under it |
+| `"dock"` | The menu floats at the foot, where a thumb is |
+
+Try any of them on a real app under [Industries on UI Hub](https://ui.sisolabs.space/industries).
+
+## How a look is checked
 
 Every look is checked before it is used: words on every ground at 4.5 to 1 or better, and APCA 75 for words on buttons and
 chips. A colour that misses is moved only as far as it must go, by brightness, so it stays the same colour. `node bin/ui-hub-looks.ts`
