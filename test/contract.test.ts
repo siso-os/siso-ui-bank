@@ -5,6 +5,8 @@ import {
   formatMinor, idempotencyKey, isCapability, isWriteCapability, isIsoDate, isSafeLabel, minorToPlain, parseCapability, parseCell, parseCellInput,
   parseCurrency, parseJson, parseMajorInput, sumMinor, toMinor, compareCells, readCell, showCell, titleField, ParseError, FieldError,
 } from "../packages/contract/index.ts";
+import { parseEdg } from "../packages/compiler/index.ts";
+import { inputLabel } from "../packages/organs/index.ts";
 
 const USD = parseCurrency("USD"), JPY = parseCurrency("JPY"), BHD = parseCurrency("BHD");
 
@@ -126,6 +128,20 @@ describe("contract: typed fields", () => {
     assert.ok(compareCells(amount, 10n ** 18n, 9n) > 0);
     assert.ok(compareCells(stage, "lead", "won") < 0);
     assert.ok(compareCells(seats, null, 1) > 0);
+  });
+});
+
+describe("a figure carries its unit, so its name does not", () => {
+  it("whole percents have no decimals; the rest keep two", () => {
+    const f = defineField("done_bp", "int", { unit: "bp" });
+    assert.equal(formatCell(f, 6200), "62%");
+    assert.equal(formatCell(f, 225), "2.25%");
+  });
+  it("a graph field is named without its unit, and a form says it", () => {
+    const edg = parseEdg({ edg: 2, name: "x", schema: "x", tenant: "t_id", idempotency: true, audit: true, cursorPagination: true, tiers: { owner: "privileged" }, entities: { job: { path: "/jobs", table: "jobs", primaryKey: "id", fields: { id: "uuid public generated", done_bp: "int internal nullable", length_minutes: "int internal nullable" }, scopes: {}, rules: ["allow owner * *"] } } });
+    const [, done, length] = edg.entities["job"]?.fields ?? [];
+    assert.deepEqual([done?.label, length?.label], ["Done", "Length"]);
+    assert.ok(length !== undefined && inputLabel(length) === "Length, in minutes");
   });
 });
 

@@ -69,7 +69,7 @@ describe("approval-queue: diff and HTML", () => {
       actions: [write("approve", "approval:update"), write("reject", "approval:update")], grants: new Set([cap("approval:update")]),
     }));
     assert.match(html, /data-organ="approval-queue"/);
-    for (const b of ["Reversible", "Moves money", "One-way door"]) assert.match(html, new RegExp(`>${b}<`));
+    for (const b of ["Easy to undo", "Moves money", "Cannot be undone"]) assert.match(html, new RegExp(`>${b}<`));
     assert.match(html, /class="ui-diff-del"><span class="ui-sr">removed: <\/span>b</);
     assert.match(html, /class="ui-diff-add"><span class="ui-sr">added: <\/span>c</);
     assert.equal((html.match(/data-confirm/g) ?? []).length, 1, "only the one-way door asks for confirmation");

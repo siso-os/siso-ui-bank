@@ -67,9 +67,9 @@ export interface OrganInput {
   readonly rows: readonly Row[];
 }
 
-const GOOD = /^(active|approved|cleared|complete|completed|confirmed|delivered|done|live|ok|open|paid|passed|published|resolved|sealed|shipped|won)$/;
-const WAIT = /^(awaiting|draft|in_progress|in_review|money|on_hold|partial|paused|pending|processing|review|scheduled|waiting|warning)$/;
-const BAD = /^(blocked|cancelled|canceled|declined|error|expired|failed|lost|no_show|one_way_door|overdue|refunded|rejected|reversed|voided)$/;
+const GOOD = /^(active|approved|cleared|complete|completed|confirmed|delivered|done|finished|live|ok|on_time|open|paid|passed|placed|posted|published|resolved|sealed|shipped|sold|up_to_date|won)$/;
+const WAIT = /^(awaiting|behind|conditions|draft|in_progress|in_review|money|on_hold|partial|paused|pending|processing|renewal|requested|review|scheduled|waiting|waiting_parts|warning)$/;
+const BAD = /^(blocked|cancelled|canceled|declined|error|expired|failed|lapsed|late|lost|no_show|one_way_door|overdue|refunded|rejected|reversed|voided)$/;
 
 /** The colour a status word is shown in: good, waiting, wrong, or none when the word does not say. */
 export function chipTone(value: string): "positive" | "caution" | "negative" | "muted" {
@@ -88,6 +88,8 @@ export const chip = (value: string, text: string): string => `<span class="ui-ch
 
 export const cellOf = (row: Row, key: string): CellValue => row.values[key] ?? null;
 export const esc = escapeHtml;
+/** A field's name where a person types into it: the unit is said, because no figure beside it says it yet. */
+export const inputLabel = (f: FieldDef): string => (f.unit === "count" ? f.label : `${f.label}, in ${f.unit === "minutes" ? "minutes" : "hundredths of a percent"}`);
 export const show = (f: FieldDef, row: Row): string => escapeHtml(showCell(f, row));
 /** The cell as a reader sees it: a status is a chip, everything else is its text. */
 export const cell = (f: FieldDef, row: Row): string => (isStatusField(f) && cellOf(row, f.key) !== null ? chip(String(cellOf(row, f.key)), show(f, row)) : show(f, row));

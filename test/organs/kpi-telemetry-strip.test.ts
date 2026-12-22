@@ -82,7 +82,7 @@ describe("kpi-telemetry-strip: HTML", () => {
     assert.match(html, /\$3,000\.00/);
     assert.match(html, /-40\.00%/);
     assert.match(html, /25 min/);
-    assert.match(html, /6\.00%/);
+    assert.match(html, /\b6%/);
     assert.match(html, /role="alert"[^>]*>2 to look at</);
     assert.match(html, /grid-template-columns: repeat\(auto-fit|ui-kpi-grid/);
   });

@@ -5,7 +5,7 @@ import type { OrganInput } from "../shared.core.ts";
 import { MIN_REASON, counts, createQueue, diffLines, toItem } from "./approval.core.ts";
 import type { ApprovalItem } from "./approval.core.ts";
 
-const BADGE: Readonly<Record<ApprovalItem["reversibility"], string>> = { reversible: "Reversible", money: "Moves money", "one_way_door": "One-way door" };
+const BADGE: Readonly<Record<ApprovalItem["reversibility"], string>> = { reversible: "Easy to undo", money: "Moves money", "one_way_door": "Cannot be undone" };
 
 export function approvalKeys(input: OrganInput): { title: string; reversibility: string; before: string; after: string } {
   const t = input.bind["title"], r = input.bind["reversibility"], b = input.bind["before"], a = input.bind["after"];
@@ -67,6 +67,8 @@ export const APPROVAL_CSS = `.ui-counter { color: var(--ui-muted); font-variant-
 .ui-diff ul { list-style: none; margin: var(--ui-space-1) 0 0; padding: var(--ui-space-2); border-radius: min(var(--ui-radius-control), 12px); background: var(--ui-canvas); font-family: var(--ui-font-mono); font-size: var(--ui-step-n1); min-height: 2.5em; }
 .ui-diff li { padding: 2px var(--ui-space-1); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ui-diff-del { color: var(--ui-negative); text-decoration: line-through; } .ui-diff-add { color: var(--ui-positive); font-weight: 600; } .ui-diff-same { color: var(--ui-muted); }
+/* one line each way is a statement, not a list of edits: plain words, nothing struck out */
+.ui-diff ul:has(> li:only-child) { font-family: inherit; font-size: inherit; } .ui-diff li:only-child { color: var(--ui-muted); font-weight: 400; text-decoration: none; } .ui-diff li.ui-diff-add:only-child { color: var(--ui-ink); font-weight: 500; }
 .ui-confirm { display: flex; gap: var(--ui-space-2); align-items: center; min-height: var(--ui-control); font-weight: 500; }
 .ui-error:empty { display: none; }
 @media (max-width: 640px) { .ui-diff { grid-template-columns: 1fr; } .ui-approval { padding: var(--ui-space-3); } }

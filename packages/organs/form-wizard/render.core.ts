@@ -1,7 +1,7 @@
 // form-wizard HTML: a progress list (aria-current="step"), one fieldset per step, typed inputs carrying the
 // same validation rules as the core, draft JSON preview and the deterministic submit payload.
 import type { FieldDef } from "../../contract/index.ts";
-import { actionStates, attrs, esc, fieldDataAttrs } from "../shared.core.ts";
+import { actionStates, attrs, esc, fieldDataAttrs, inputLabel } from "../shared.core.ts";
 import type { OrganInput } from "../shared.core.ts";
 
 function control(id: string, f: FieldDef): string {
@@ -22,7 +22,7 @@ export function renderWizard(input: OrganInput): string {
   const progress = steps.map((st, i) => `<li ${attrs({ "data-step-ind": i, "aria-current": i === 0 ? "step" : null })}><span class="ui-step-num">${i + 1}</span><span>${esc(st.title)}</span></li>`).join("");
   const fieldsets = steps.map((st, i) => `<fieldset class="ui-step" ${attrs({ "data-step": i, "data-step-id": st.id, hidden: i !== 0, "data-testid": `${id}-step-${st.id}` })}>
 <legend class="ui-sr"><h3>${esc(st.title)}</h3></legend>
-${st.fields.map((f) => `<div class="ui-field"><label class="ui-label" for="${esc(`${id}-f-${f.key}`)}">${esc(f.label)}${f.required ? ` <span aria-hidden="true" class="ui-tone-negative">*</span>` : ""}</label>${control(id, f)}<p class="ui-error" id="${esc(`${id}-e-${f.key}`)}" data-error-for="${esc(f.key)}"></p></div>`).join("")}
+${st.fields.map((f) => `<div class="ui-field"><label class="ui-label" for="${esc(`${id}-f-${f.key}`)}">${esc(inputLabel(f))}${f.required ? ` <span aria-hidden="true" class="ui-tone-negative">*</span>` : ""}</label>${control(id, f)}<p class="ui-error" id="${esc(`${id}-e-${f.key}`)}" data-error-for="${esc(f.key)}"></p></div>`).join("")}
 </fieldset>`).join("");
   return `<section class="ui-card ui-wizard" ${attrs({ "data-organ": "form-wizard", "data-testid": "organ-form-wizard", "data-scope": id, "aria-labelledby": `${id}-title` })}>
 <h2 id="${esc(id)}-title">${esc(input.entityLabel)}</h2>
