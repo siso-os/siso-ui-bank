@@ -15,6 +15,22 @@ screens/*.spec.json ~20-35 lines per screen                      (the intent)
 .out/<app>/*.tsx    React 19 adapters: use() for reads, typed `send` port for idempotent writes
 ```
 
+<!-- siso-systems:start ui-bank. Written by systems.py from systems.json in SISO's platform repo. Edit it there, not here. -->
+## Where this fits
+
+SISO builds business software, with agents doing the work. **UI Bank answers one question for all of it: how do I get a working business screen from a short description?**
+[The map of our systems](https://github.com/siso-os/siso-ecosystem/blob/main/GOALS/SYSTEMS.md) shows the others.
+
+**Ask it:** Start with the `examples/` folder, or run `node bin/siso-ui-bank-mcp.ts` to let an agent ask.
+
+| Next to it | What UI Bank gives or gets | Today |
+|---|---|---|
+| [Bedrock](https://github.com/siso-os/siso-ecosystem) | Gets: the data model a screen is compiled from | joined |
+| [UI Hub](https://ui.sisolabs.space) | Gets: the look and the rules for a compiled screen | not yet |
+
+Learned something here that belongs in another system? Put it there too: [where a lesson goes](https://github.com/siso-os/siso-ecosystem/blob/main/GOALS/AGENT-KIT.md#where-a-lesson-goes).
+<!-- siso-systems:end -->
+
 ## Packages (import only through each `index.ts`)
 
 | Package | What it does |
