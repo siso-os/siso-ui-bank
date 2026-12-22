@@ -48,7 +48,7 @@ ${SMALL} {
   // one bar across the top, and the page in the middle under it
   topbar: css("topbar", `${DESK} {
   ${STACKED}
-  & .ui-rail { z-index: 10; flex-direction: row; align-items: center; gap: var(--ui-space-6); height: 60px; overflow: visible; padding: 0 var(--ui-gutter); border-right: 0; border-bottom: 1px solid var(--ui-line); }
+  & .ui-rail { z-index: 10; flex-direction: row; align-items: center; gap: var(--ui-space-6); height: 60px; overflow: visible; padding: 0 max(var(--ui-gutter), calc((100% - 1200px) / 2 + var(--ui-gutter))); border-right: 0; border-bottom: 1px solid var(--ui-line); }
   & .ui-app { flex: none; padding: 0; }
   & .ui-nav { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   & .ui-nav a { flex: none; padding: 0 var(--ui-space-3); white-space: nowrap; }
