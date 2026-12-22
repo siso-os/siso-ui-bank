@@ -67,9 +67,30 @@ export interface OrganInput {
   readonly rows: readonly Row[];
 }
 
+const GOOD = /^(active|approved|cleared|complete|completed|confirmed|delivered|done|live|ok|open|paid|passed|published|resolved|sealed|shipped|won)$/;
+const WAIT = /^(awaiting|draft|in_progress|in_review|money|on_hold|partial|paused|pending|processing|review|scheduled|waiting|warning)$/;
+const BAD = /^(blocked|cancelled|canceled|declined|error|expired|failed|lost|no_show|one_way_door|overdue|refunded|rejected|reversed|voided)$/;
+
+/** The colour a status word is shown in: good, waiting, wrong, or none when the word does not say. */
+export function chipTone(value: string): "positive" | "caution" | "negative" | "muted" {
+  const v = value.toLowerCase().replace(/[\s-]+/g, "_");
+  return GOOD.test(v) ? "positive" : WAIT.test(v) ? "caution" : BAD.test(v) ? "negative" : "muted";
+}
+
+/** A field whose value is a figure: set in even-width digits and lined up on the right. */
+export const isFigure = (f: FieldDef): boolean => f.kind === "money_minor" || f.kind === "int";
+
+/** Fields shown as a chip: a choice whose name says it is a status. Any other choice stays plain text. */
+export const isStatusField = (f: FieldDef): boolean => f.kind === "enum" && /(^|_)(health|risk|stage|state|status)$/.test(f.key);
+
+/** A status as a soft chip with a dot. `text` is already escaped. */
+export const chip = (value: string, text: string): string => `<span class="ui-chip ui-chip--${chipTone(value)}">${text}</span>`;
+
 export const cellOf = (row: Row, key: string): CellValue => row.values[key] ?? null;
 export const esc = escapeHtml;
 export const show = (f: FieldDef, row: Row): string => escapeHtml(formatCell(f, cellOf(row, f.key)));
+/** The cell as a reader sees it: a status is a chip, everything else is its text. */
+export const cell = (f: FieldDef, row: Row): string => (isStatusField(f) && cellOf(row, f.key) !== null ? chip(String(cellOf(row, f.key)), show(f, row)) : show(f, row));
 export const plain = (f: FieldDef, row: Row): string => escapeHtml(plainCell(f, cellOf(row, f.key)));
 
 /** Attribute list from pairs; values are escaped, null/false pairs are dropped. */

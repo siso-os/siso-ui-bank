@@ -1,8 +1,8 @@
 // A whole client app from three tiny inputs: edg.json, brand.json and screens/*.spec.json (+ optional data.json).
 // Returns every page and React module as strings; writing them anywhere is the caller's job.
-import { compileDna, isPresetId, parseBrandDna, preset } from "../dna/index.ts";
+import { compileDna, isLookId, isPresetId, look, parseBrandDna, preset } from "../dna/index.ts";
 import type { DesignDna } from "../dna/index.ts";
-import { escapeHtml, isRecord } from "../contract/index.ts";
+import { escapeHtml, isRecord, titleCase } from "../contract/index.ts";
 import { compileScreenToHtml } from "./emit-html.core.ts";
 import type { NavLink } from "./emit-html.core.ts";
 import { compileScreenToReact, pascal } from "./emit-react.core.ts";
@@ -11,7 +11,7 @@ import { parseDataset, validateScreen } from "./validate.core.ts";
 
 export interface AppSource {
   readonly edg: unknown;
-  /** A full brand.json, or { "preset": "<preset id>" } to use one of the shipped Design DNAs. */
+  /** { "look": "<id>" } for a UI Hub look, { "preset": "<id>" } for a shipped Design DNA, or a full brand.json. */
   readonly brand: unknown;
   readonly screens: readonly unknown[];
   readonly data?: unknown;
@@ -26,6 +26,7 @@ export interface CompiledApp {
 
 export function resolveBrand(raw: unknown): DesignDna {
   if (isRecord(raw) && Object.keys(raw).length === 1 && isPresetId(raw["preset"])) return preset(raw["preset"]);
+  if (isRecord(raw) && Object.keys(raw).length === 1 && isLookId(raw["look"])) return look(raw["look"]);
   return compileDna(parseBrandDna(raw));
 }
 
@@ -34,8 +35,8 @@ export function compileApp(src: AppSource): CompiledApp {
   const dna = resolveBrand(src.brand);
   const data = src.data === undefined ? {} : parseDataset(src.data, edg);
   const resolved = src.screens.map((s) => validateScreen(s, edg));
-  const nav: NavLink[] = resolved.map((r) => ({ id: r.spec.id, title: r.spec.title, href: `${r.spec.id}.html` }));
-  const appTitle = src.title ?? edg.tenant;
+  const nav: NavLink[] = resolved.map((r) => ({ id: r.spec.id, title: r.spec.title, href: `${r.spec.id}.html`, organ: r.organ.id }));
+  const appTitle = src.title ?? titleCase(edg.name);
   const files: Record<string, string> = {};
   for (const [i, raw] of src.screens.entries()) {
     const r = resolved[i];

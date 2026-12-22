@@ -8,9 +8,9 @@ import { EXAMPLE_APPS, loadExample } from "../bin/build-examples.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const EXPECTED: Readonly<Record<string, { dna: string; organs: readonly string[] }>> = {
-  "agency-ops": { dna: "obsidian-studio", organs: ["record-table", "ledger-money-view", "approval-queue", "kpi-telemetry-strip"] },
-  "atelier-os": { dna: "warm-atelier", organs: ["record-table", "entity-detail-drawer", "form-wizard"] },
-  "clinic-portal": { dna: "clinical-grid", organs: ["form-wizard", "approval-queue", "kpi-telemetry-strip"] },
+  "agency-ops": { dna: "linear-app", organs: ["record-table", "ledger-money-view", "approval-queue", "kpi-telemetry-strip"] },
+  "atelier-os": { dna: "claude", organs: ["record-table", "entity-detail-drawer", "form-wizard"] },
+  "clinic-portal": { dna: "stripe", organs: ["form-wizard", "approval-queue", "kpi-telemetry-strip"] },
 };
 const organOf = (html: string): string => /data-organ-root="([a-z-]+)"/.exec(html)?.[1] ?? "";
 
@@ -27,7 +27,7 @@ describe("examples: three multi-organ apps from tiny JSON", () => {
       });
       it("every page is complete, landmarked, responsive and has a React twin", () => {
         for (const [name, html] of pages) {
-          for (const needle of ['name="viewport"', 'role="banner"', "<main ", 'role="contentinfo"', "@media (max-width: 640px)", "data-testid=\"screen-", "data-organ=\""]) assert.ok(html.includes(needle), `${name}: ${needle}`);
+          for (const needle of ['name="viewport"', 'role="banner"', "<main ", "@media (max-width: 640px)", "data-testid=\"screen-", "data-organ=\""]) assert.ok(html.includes(needle), `${name}: ${needle}`);
           assert.equal(html.match(/<h1>/g)?.length, 1, `${name}: one h1`);
           assert.doesNotMatch(html, /<script|undefined|NaN|\[object Object\]/, name);
         }

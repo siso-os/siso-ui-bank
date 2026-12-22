@@ -3,17 +3,40 @@
 [![CI](https://github.com/siso-os/siso-ui-bank/actions/workflows/ci.yml/badge.svg)](https://github.com/siso-os/siso-ui-bank/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 
-Business UI from three tiny JSON files. Zero runtime dependencies, Node >= 22.18 (native `.ts`).
+**Describe a business screen in a few lines and get a finished one, in the look you pick.** Tables, ledgers, approvals,
+records, figures and forms, as a preview page and as typed React.
+
+![One ledger screen in four looks: dark violet, light violet, warm cream and black with green](docs/assets/looks.webp)
+
+That is one description, four times. Only one line changed:
+
+```json
+{ "look": "stripe" }
+```
+
+There are 133 looks to pick from, in the style of well-known products. [See them all on UI Hub](https://ui.sisolabs.space/looks),
+then use the last part of a look's address as its id.
+
+## Try it
 
 ```
-edg.json            Bedrock EDG v2: entities, field DSL, tiers, rules (the data contract)
-brand.json          a Design DNA spec or { "preset": "..." }     (the look)
-screens/*.spec.json ~20-35 lines per screen                      (the intent)
-        │
-        ▼  compileApp / compileScreenToHtml / compileScreenToReact
-.out/<app>/*.html   static, script-free preview pages (inline CSS), 390px..1280px
-.out/<app>/*.tsx    React 19 adapters: use() for reads, typed `send` port for idempotent writes
+git clone https://github.com/siso-os/siso-ui-bank && cd siso-ui-bank
+npm run build:examples        # needs Node 22.18 or newer, and nothing else
+open .out/examples/agency-ops/index.html
 ```
+
+Change `examples/agency-ops/brand.json` to another look and run it again.
+
+## What you write
+
+| File | What it says | Size |
+|---|---|---|
+| `edg.json` | The things your business keeps, their fields, and who may do what | once per app |
+| `brand.json` | The look: one from UI Hub, or your own colours and fonts | one line |
+| `screens/*.spec.json` | Which kind of screen, which columns, which buttons | 20 to 35 lines each |
+
+You get one preview page per screen (390 to 1440 wide, no script) and one React 19 component per screen, with reads through
+`use()` and writes through a typed `send`.
 
 <!-- siso-systems:start ui-bank. Written by systems.py from systems.json in SISO's platform repo. Edit it there, not here. -->
 ## Where this fits
@@ -58,7 +81,22 @@ The UI reads it as follows:
 - Capabilities are `entity:action` for every action an `allow` rule grants; screens and actions must name one.
 - Labels come from snake_case names (`hours_budget` → "Hours budget"); `_bp` / `_minutes` ints get those units.
 
-## The four Design DNAs
+## Looks
+
+`brand.json` takes one of three things:
+
+| You write | You get |
+|---|---|
+| `{ "look": "linear.app" }` | One of UI Hub's 133 looks: its grounds, lines, corners, type and button colour |
+| `{ "preset": "warm-atelier" }` | One of the four below, made here |
+| A full brand | Your own seven colours, fonts, density and corners. `node bin/ui-dna-extract.ts samples.json` drafts one |
+
+Every look is checked before it is used: words on every ground at 4.5 to 1 or better, and APCA 75 for words on buttons and
+chips. A colour that misses is moved only as far as it must go, by brightness, so it stays the same colour. `node bin/ui-hub-looks.ts`
+brings the list up to date. The looks come from [awesome-design-md](https://github.com/VoltAgent/awesome-design-md) (MIT, see
+[NOTICE](NOTICE)): the style only, no logos and no brand fonts.
+
+### The four made here
 
 | Preset | Polarity | Density | Radius | Border | Elevation | Motion | Type |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -88,9 +126,9 @@ HTML shows a labelled placeholder and the React adapter takes a typed `slots` pr
 npm run build:examples      # .out/examples/{agency-ops,atelier-os,clinic-portal}/
 ```
 
-- `agency-ops` (obsidian-studio): record-table, ledger-money-view, approval-queue, kpi-telemetry-strip.
-- `atelier-os` (warm-atelier): record-table, entity-detail-drawer, form-wizard.
-- `clinic-portal` (clinical-grid): form-wizard, approval-queue, kpi-telemetry-strip.
+- `agency-ops` (`linear.app`): record-table, ledger-money-view, approval-queue, kpi-telemetry-strip.
+- `atelier-os` (`claude`): record-table, entity-detail-drawer, form-wizard.
+- `clinic-portal` (`stripe`): form-wizard, approval-queue, kpi-telemetry-strip.
 
 ## App Genome ("The Demo IS Genome v0")
 

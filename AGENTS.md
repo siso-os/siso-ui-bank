@@ -12,7 +12,7 @@ Node >= 22.18 runs `.ts` directly. Zero runtime deps; dev tools exact-pinned.
 - `npm run crucible:examples`: Chrome, 390/768/1440 x light/dark; sha256 seal, HMAC if `SISO_CRUCIBLE_KEY`.
 - DNA v2 uses OKLCH + APCA. `node bin/ui-dna-extract.ts samples.json` emits a brand.
 - `bin/ui-tournament.ts`: 50 variants in Chrome (`spells/ui-sorcery/SPELL.md`). Cold-Living 73-pair deck
-  is synthetic (humanPass === judgePass); real deck pending.
+  is synthetic; real deck pending.
 - `SISO_OSS_DENY_FILE=<file> npm run laws` adds private terms.
 
 ## Walls
@@ -32,7 +32,7 @@ Node >= 22.18 runs `.ts` directly. Zero runtime deps; dev tools exact-pinned.
 ## Layout
 
 - `contract`: money, fields, capabilities, idempotency, JSON, dates, text safety, pure SHA-256/HMAC.
-- `dna`: brand -> contrast-proven tokens -> CSS. `organs/<organ>`: state core + `render.core.ts`; `registry.core.ts`.
+- `dna`: brand or UI Hub look (`looks.json`) -> proven tokens -> CSS. `organs/<organ>`: state core + `render.core.ts`; `registry.core.ts`.
 - `compiler`: EDG v2 + spec -> validate -> emit-html (static, script-free preview) / emit-react (seal line 1).
 - `shared`: canonical JSON, seals, module seals, GapReceipt. Evolution lives in Bedrock `evolve`, not here.
 - `genome`: edg + brand + screens + modules.json (twin|live) + genome.lock; 85/15 escape ceiling.

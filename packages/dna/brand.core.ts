@@ -1,11 +1,11 @@
 // Brand DNA: a compact spec (brand.json) compiled into a full, contrast-proven design system.
 // Every derived value is computed with integer or fixed-precision math, so the output is byte-stable.
 import { isRecord, isSlug, isSafeLabel } from "../contract/index.ts";
-import { AA_LARGE_OR_UI, AA_TEXT, ContrastViolationError, DnaError, assertContrast, bestOn, check, contrastRatio, apcaContrast, mixOklch, parseHex } from "./contrast.core.ts";
+import { AA_LARGE_OR_UI, AA_TEXT, ContrastViolationError, DnaError, assertContrast, bestOn, check, contrastRatio, apcaContrast, mix, mixOklch, parseHex, toOklch, fromOklch } from "./contrast.core.ts";
 import type { ContrastCheck, Hex } from "./contrast.core.ts";
 
 export const POLARITIES = ["light", "dark"] as const;
-export const DENSITIES = ["compact", "balanced", "airy"] as const;
+export const DENSITIES = ["compact", "comfortable", "balanced", "airy"] as const;
 export const RADII = ["sharp", "soft", "pill"] as const;
 export const BORDERS = ["hairline", "solid", "none"] as const;
 export const ELEVATIONS = ["flat", "soft", "deep"] as const;
@@ -30,6 +30,17 @@ export interface BrandSeeds {
   readonly negative: Hex;
   readonly caution: Hex;
   readonly focus: Hex;
+  /** Optional: a brand's own card, raised ground, line and button colour. Left out, they are worked out from the seeds. */
+  readonly surface?: Hex;
+  readonly raised?: Hex;
+  readonly line?: Hex;
+  readonly fill?: Hex;
+}
+
+/** A brand's own corners in px, for brands that do not sit on one of the three named settings. */
+export interface RadiusPx {
+  readonly control: number;
+  readonly card: number;
 }
 
 export interface BrandDnaSpec {
@@ -40,15 +51,15 @@ export interface BrandDnaSpec {
   readonly typography: { readonly display: string; readonly body: string; readonly mono: string; readonly displayWeight: number; readonly tracking: Tracking; readonly labelCase: "none" | "upper" };
   readonly typeScale: { readonly basePx: number; readonly ratio: ScaleRatio };
   readonly density: Density;
-  readonly radius: RadiusPhysics;
+  readonly radius: RadiusPhysics | RadiusPx;
   readonly border: BorderStyle;
   readonly elevation: Elevation;
   readonly motion: Motion;
 }
 
 export const COLOR_TOKENS = [
-  "canvas", "surface", "raised", "ink", "muted", "line", "line-strong", "accent", "on-accent", "accent-soft",
-  "positive", "negative", "caution", "focus", "scrim",
+  "canvas", "surface", "raised", "ink", "muted", "line", "line-strong", "accent", "on-accent", "accent-soft", "fill", "on-fill",
+  "positive", "negative", "caution", "positive-soft", "negative-soft", "caution-soft", "focus", "scrim",
 ] as const;
 export type ColorToken = (typeof COLOR_TOKENS)[number];
 
@@ -89,6 +100,10 @@ const readIntIn = (v: unknown, lo: number, hi: number, path: string): number => 
   return v;
 };
 
+const OWN = ["surface", "raised", "line", "fill"] as const;
+const readRadius = (v: unknown): RadiusPhysics | RadiusPx =>
+  isRecord(v) ? { control: readIntIn(v["control"], 0, 999, "brand.radius.control"), card: readIntIn(v["card"], 0, 999, "brand.radius.card") } : readEnum(v, RADII, "brand.radius");
+
 /** Validates untrusted brand.json into a BrandDnaSpec. Unknown values fail closed. */
 export function parseBrandDna(v: unknown): BrandDnaSpec {
   if (!isRecord(v)) throw new DnaError("brand: expected an object");
@@ -110,6 +125,7 @@ export function parseBrandDna(v: unknown): BrandDnaSpec {
       negative: parseHex(seeds["negative"], "brand.seeds.negative"),
       caution: parseHex(seeds["caution"], "brand.seeds.caution"),
       focus: seeds["focus"] === undefined ? accent : parseHex(seeds["focus"], "brand.seeds.focus"),
+      ...Object.fromEntries(OWN.flatMap((k) => (seeds[k] === undefined ? [] : [[k, parseHex(seeds[k], `brand.seeds.${k}`)]]))),
     },
     typography: {
       display: readFont(typo["display"], "brand.typography.display"),
@@ -121,7 +137,7 @@ export function parseBrandDna(v: unknown): BrandDnaSpec {
     },
     typeScale: { basePx: readIntIn(scale["basePx"], 12, 20, "brand.typeScale.basePx"), ratio: readEnum(scale["ratio"], SCALE_RATIOS, "brand.typeScale.ratio") },
     density: readEnum(v["density"], DENSITIES, "brand.density"),
-    radius: readEnum(v["radius"], RADII, "brand.radius"),
+    radius: readRadius(v["radius"]),
     border: readEnum(v["border"], BORDERS, "brand.border"),
     elevation: readEnum(v["elevation"], ELEVATIONS, "brand.elevation"),
     motion: readEnum(v["motion"], MOTIONS, "brand.motion"),
@@ -133,6 +149,7 @@ export const RATIO: Readonly<Record<ScaleRatio, readonly [number, number]>> = {
 };
 const DENSITY: Readonly<Record<Density, { unit: number; control: number; row: number; gutter: number }>> = {
   compact: { unit: 4, control: 30, row: 34, gutter: 12 },
+  comfortable: { unit: 4, control: 36, row: 44, gutter: 24 },
   balanced: { unit: 6, control: 40, row: 46, gutter: 20 },
   airy: { unit: 8, control: 48, row: 58, gutter: 32 },
 };
@@ -151,12 +168,15 @@ const TRACK: Readonly<Record<Tracking, string>> = { tight: "-0.02em", normal: "0
 /** Fixed-precision rem text: px / 16 to 4 decimals, trailing zeros trimmed. */
 const rem = (px: number): string => `${Number((px / 16).toFixed(4))}rem`;
 
+/** Nothing is set smaller than this, whatever the scale works out to. */
+const MIN_PX = 12;
+
 function typeSteps(basePx: number, ratio: ScaleRatio): string[] {
   const [num, den] = RATIO[ratio];
   const out: string[] = [];
   for (let step = -1; step <= 5; step++) {
     const px = step >= 0 ? basePx * (num / den) ** step : basePx * (den / num) ** -step;
-    out.push(rem(Math.round(px * 100) / 100));
+    out.push(rem(Math.max(MIN_PX, Math.round(px * 100) / 100)));
   }
   return out;
 }
@@ -180,24 +200,52 @@ export function concentricRadius(card: number, padding: number): number {
 export function compileDna(spec: BrandDnaSpec): DesignDna {
   const dark = spec.polarity === "dark";
   const { canvas, ink } = spec.seeds;
-  const surface = mixOklch(canvas, ink, dark ? 55 : 30);
-  const raised = mixOklch(canvas, ink, dark ? 105 : 60);
-  const line = mixOklch(canvas, ink, dark ? 170 : 130);
+  const surface = spec.seeds.surface ?? mixOklch(canvas, ink, dark ? 55 : 30);
+  const raised = spec.seeds.raised ?? mixOklch(canvas, ink, dark ? 105 : 60);
+  const line = spec.seeds.line ?? mixOklch(canvas, ink, dark ? 170 : 130);
   const backgrounds = [canvas, surface, raised];
   const boundary = solve(spec.id, "line-strong", canvas, ink, 300, 20, backgrounds, AA_LARGE_OR_UI);
   const secondary = solve(spec.id, "muted", ink, canvas, 460, -20, backgrounds, AA_TEXT);
   const endpoint = parseHex(dark ? "#ffffff" : "#000000", "endpoint");
-  const tune = (seed: Hex, target: number): Hex => {
+  const tune = (seed: Hex, target: number, also: readonly Hex[] = []): Hex => {
     for (let p = 0; p <= 1000; p += 10) {
       const candidate = mixOklch(seed, endpoint, p);
-      if (backgrounds.every((bg) => Math.abs(apcaContrast(candidate, bg)) >= target)) return candidate;
+      if ([...backgrounds, ...also].every((bg) => Math.abs(apcaContrast(candidate, bg)) >= target)) return candidate;
     }
     return seed;
   };
+  /** A status colour and the tint behind its chip, chosen together so the words read on the tint as well as on the page. */
+  const status = (seed: Hex): { readonly words: Hex; readonly tint: Hex } => {
+    for (let p = dark ? 200 : 130; p > 0; p -= 10) {
+      const tint = mix(canvas, seed, p), words = tune(seed, 75, [tint]);
+      if (Math.abs(apcaContrast(words, tint)) >= 75 && contrastRatio(words, tint) >= AA_TEXT) return { words, tint };
+    }
+    return { words: tune(seed, 75), tint: canvas };
+  };
+  /** A button's colour and its words: black or white, whichever changes the colour least before it reads. */
+  const button = (seed: Hex): { readonly fill: Hex; readonly words: Hex } => {
+    const white = "#ffffff" as Hex, black = "#000000" as Hex, from = toOklch(seed);
+    let best = { fill: seed, words: bestOn(seed, [white, black]), moved: Infinity };
+    for (const [words, step] of [[white, -5], [black, 5]] as const) {
+      for (let p = 0; p <= 1000; p += 5) {
+        const l = from.l + (p === 0 ? 0 : step * p) / 5000; // brightness only, so a strong colour stays strong
+        if (l < 0 || l > 1) break;
+        const fill = p === 0 ? seed : fromOklch({ ...from, l });
+        if (contrastRatio(words, fill) < AA_TEXT || Math.abs(apcaContrast(words, fill)) < 75) continue;
+        const to = toOklch(fill), moved = Math.abs(to.l - from.l) + Math.abs(to.c - from.c);
+        if (moved < best.moved) best = { fill, words, moved };
+        break;
+      }
+    }
+    return best;
+  };
+  const primary = spec.seeds.fill === undefined ? null : button(spec.seeds.fill);
+  const chips = { positive: status(spec.seeds.positive), negative: status(spec.seeds.negative), caution: status(spec.seeds.caution) };
 
-  function verify(s: BrandSeeds, muted: Hex, lineStrong: Hex) {
+  function verify(s: BrandSeeds, muted: Hex, lineStrong: Hex, final: boolean) {
     const onAccent = bestOn(s.accent, [s.canvas, s.ink, "#ffffff" as Hex, "#000000" as Hex]);
     const accentSoft = mixOklch(s.canvas, s.accent, dark ? 160 : 110);
+    const fill = primary?.fill ?? s.accent, onFill = primary?.words ?? onAccent;
 
     const checks: ContrastCheck[] = [];
     const text = (fg: string, fgHex: Hex, bgs: readonly [string, Hex][], min: number): void => {
@@ -211,23 +259,25 @@ export function compileDna(spec: BrandDnaSpec): DesignDna {
     text("positive", s.positive, [["canvas", s.canvas], ["surface", surface]], AA_TEXT);
     text("negative", s.negative, [["canvas", s.canvas], ["surface", surface]], AA_TEXT);
     text("caution", s.caution, [["canvas", s.canvas], ["surface", surface]], AA_TEXT);
+    text("on-fill", onFill, [["fill", fill]], AA_TEXT);
+    if (final) for (const k of ["positive", "negative", "caution"] as const) text(k, s[k], [[`${k}-soft`, chips[k].tint]], AA_TEXT);
     text("focus", s.focus, panes, AA_LARGE_OR_UI);
     text("line-strong", lineStrong, panes, AA_LARGE_OR_UI);
     assertContrast(spec.id, checks);
-    return { checks, onAccent, accentSoft };
+    return { checks, onAccent, accentSoft, fill, onFill };
   }
 
   // Never let perceptual tuning rescue a WCAG violation in the input, or introduce one in the output.
-  verify(spec.seeds, secondary, boundary);
+  verify(spec.seeds, secondary, boundary, false);
   const s = {
-    canvas, ink, accent: tune(spec.seeds.accent, 75), positive: tune(spec.seeds.positive, 75),
-    negative: tune(spec.seeds.negative, 75), caution: tune(spec.seeds.caution, 75), focus: tune(spec.seeds.focus, 45),
+    canvas, ink, accent: tune(spec.seeds.accent, 75), positive: chips.positive.words,
+    negative: chips.negative.words, caution: chips.caution.words, focus: tune(spec.seeds.focus, 45),
   };
   const muted = tune(secondary, 75), lineStrong = tune(boundary, 45);
-  const { checks, onAccent, accentSoft } = verify(s, muted, lineStrong);
+  const { checks, onAccent, accentSoft, fill, onFill } = verify(s, muted, lineStrong, true);
   const scrim = dark ? ("#000000" as Hex) : mixOklch(ink, "#000000" as Hex, 500);
 
-  const d = DENSITY[spec.density], r = RADIUS[spec.radius];
+  const d = DENSITY[spec.density], r = typeof spec.radius === "string" ? RADIUS[spec.radius] : { ...spec.radius, chip: 999 };
   const px = (n: number): string => (n >= 999 ? "999px" : `${n}px`);
   const shadowRgb = dark ? "0 0 0" : rgbText(s.ink);
   const shadow = spec.elevation === "flat"
@@ -242,7 +292,8 @@ export function compileDna(spec: BrandDnaSpec): DesignDna {
     polarity: spec.polarity,
     colors: {
       canvas: s.canvas, surface, raised, ink: s.ink, muted, line, "line-strong": lineStrong, accent: s.accent,
-      "on-accent": onAccent, "accent-soft": accentSoft, positive: s.positive, negative: s.negative, caution: s.caution, focus: s.focus, scrim,
+      "on-accent": onAccent, "accent-soft": accentSoft, fill, "on-fill": onFill,
+      positive: s.positive, negative: s.negative, caution: s.caution, "positive-soft": chips.positive.tint, "negative-soft": chips.negative.tint, "caution-soft": chips.caution.tint, focus: s.focus, scrim,
     },
     fonts: {
       display: spec.typography.display, body: spec.typography.body, mono: spec.typography.mono,

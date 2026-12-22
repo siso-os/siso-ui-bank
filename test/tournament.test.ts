@@ -17,7 +17,7 @@ test("50 unique, compilable variants cover all five axes and eight diverse elite
     return [b.polarity, b.radius, b.density, b.elevation, b.typeScale.ratio];
   });
   assert.equal(new Set(axes.map((x) => x.join("/"))).size, 50);
-  assert.deepEqual([0, 1, 2, 3, 4].map((i) => new Set(axes.map((x) => x[i])).size), [2, 3, 3, 3, 4]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((i) => new Set(axes.map((x) => x[i])).size), [2, 3, 4, 3, 4]);
   assert.equal(new Set(ids).size, 8);
   assert.equal(ids[0], "v01");
   assert.deepEqual(cull(entries), cull([...entries].reverse()));
