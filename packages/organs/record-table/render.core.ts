@@ -1,7 +1,7 @@
 // record-table HTML: a real <table> grid with sortable headers, roving focus, edit affordances and a 390px card stack
 // (headers become visible, wrapping sort chips at 390px so sorting stays reachable and focus stays visible).
-import { plainCell, titleCase } from "../../contract/index.ts";
-import { actionBar, actionStates, attrs, cell, cellOf, esc, fieldDataAttrs, isFigure } from "../shared.core.ts";
+import { plainCell, readCell, titleCase } from "../../contract/index.ts";
+import { actionBar, actionStates, attrs, cell, esc, fieldDataAttrs, isFigure } from "../shared.core.ts";
 import type { OrganInput } from "../shared.core.ts";
 
 export function renderRecordTable(input: OrganInput): string {
@@ -12,7 +12,7 @@ export function renderRecordTable(input: OrganInput): string {
   const head = input.columns.map((f) => `<th scope="col" ${attrs({ "aria-sort": "none", "data-key": f.key, "data-kind": f.kind, class: isFigure(f) ? "ui-cell-num" : null })}><button type="button" class="ui-th-btn" ${attrs({ "data-sort": f.key, "data-testid": `${id}-sort-${f.key}` })}>${esc(f.label)}<span class="ui-sort-ind" aria-hidden="true"></span></button></th>`).join("");
   const body = input.rows.map((row, r) => {
     const cells = input.columns.map((f, c) => {
-      const v = cellOf(row, f.key);
+      const v = readCell(f, row);
       const sortValue = v === null ? "" : typeof v === "bigint" ? v.toString() : String(v);
       const num = isFigure(f);
       return `<td ${attrs({

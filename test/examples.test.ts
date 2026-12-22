@@ -14,6 +14,14 @@ const EXPECTED: Readonly<Record<string, { dna: string; organs: readonly string[]
 };
 const organOf = (html: string): string => /data-organ-root="([a-z-]+)"/.exec(html)?.[1] ?? "";
 
+describe("examples: people read names, not ids", () => {
+  it("a commission shows its patron's name in the list and in the record", () => {
+    const page = loadExample("atelier-os").files["commissions.html"] ?? "";
+    assert.doesNotMatch(page, />p-\d+</);
+    assert.match(page, /data-key="patron"/);
+  });
+});
+
 describe("examples: three multi-organ apps from tiny JSON", () => {
   it("ships exactly the three apps", () => assert.deepEqual(EXAMPLE_APPS, Object.keys(EXPECTED)));
   for (const [app, want] of Object.entries(EXPECTED)) {

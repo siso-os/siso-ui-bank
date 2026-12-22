@@ -1,6 +1,6 @@
 // approval-queue HTML: one card per pending decision with reversibility badge, side-by-side diff,
 // approve (confirm for one-way doors) and reject (mandatory reason), plus a live queue counter.
-import { actionStates, attrs, esc, isFigure, show, toneOfReversibility } from "../shared.core.ts";
+import { actionStates, attrs, cellOf, esc, isFigure, show, toneOfReversibility } from "../shared.core.ts";
 import type { OrganInput } from "../shared.core.ts";
 import { MIN_REASON, counts, createQueue, diffLines, toItem } from "./approval.core.ts";
 import type { ApprovalItem } from "./approval.core.ts";
@@ -26,7 +26,7 @@ export function renderApprovalQueue(input: OrganInput): string {
     const row = input.rows[i];
     const diff = diffLines(item.before, item.after);
     const side = (ops: readonly string[]): string => diff.filter((d) => ops.includes(d.op)).map((d) => `<li class="ui-diff-${d.op}"><span class="ui-sr">${d.op === "add" ? "added" : d.op === "del" ? "removed" : "unchanged"}: </span>${esc(d.text)}</li>`).join("");
-    const meta = row === undefined ? "" : extra.map((f) => `<div><dt>${esc(f.label)}</dt><dd class="${isFigure(f) ? "ui-num" : ""}">${show(f, row)}</dd></div>`).join("");
+    const meta = row === undefined ? "" : extra.filter((f) => (cellOf(row, f.key) ?? "") !== "").map((f) => `<div><dt>${esc(f.label)}</dt><dd class="${isFigure(f) ? "ui-num" : ""}">${show(f, row)}</dd></div>`).join("");
     const tone = toneOfReversibility(item.reversibility);
     const gated = (s: typeof approve): string => (s === undefined || s.enabled ? "" : `aria-disabled="true" title="${esc(s.reason)}"`);
     return `<li class="ui-approval" ${attrs({ "data-item": item.id, "data-reversibility": item.reversibility, "data-state": "pending", "data-testid": `${id}-item-${item.id}` })}>
