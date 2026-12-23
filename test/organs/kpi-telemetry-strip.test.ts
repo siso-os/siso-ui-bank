@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { defineField } from "../../packages/contract/index.ts";
-import { computeKpis, renderKpiStrip, sparkline } from "../../packages/organs/index.ts";
+import { axisValue, chart, computeKpis, dayLabels, namedPeriods, renderKpiStrip, sparkline } from "../../packages/organs/index.ts";
 import type { MetricInput } from "../../packages/organs/index.ts";
 import { USD, organInput, row } from "../../test-support/fixtures.ts";
 
@@ -85,5 +85,47 @@ describe("kpi-telemetry-strip: HTML", () => {
     assert.match(html, /\b6%/);
     assert.match(html, /role="alert"[^>]*>2 to look at</);
     assert.match(html, /grid-template-columns: repeat\(auto-fit|ui-kpi-grid/);
+  });
+});
+
+describe("kpi-telemetry-strip: the change", () => {
+  it("points the arrow the way the figure moved, and lets colour say whether that is good", () => {
+    const html = renderKpiStrip(organInput({ rows: ROWS, metrics: METRICS, bind: { date: day } }));
+    assert.match(html, /ui-chip--negative[^>]*data-delta-bp="-4000"><span aria-hidden="true">▼/, "revenue fell, which is bad");
+    assert.match(html, /ui-chip--negative[^>]*data-delta-bp="10833"><span aria-hidden="true">▲/, "the wait grew, which is bad");
+  });
+});
+
+describe("kpi-telemetry-strip: the chart", () => {
+  it("puts tidy lines behind the figures and every period on the plot", () => {
+    const c = chart([84n, 86n, 112n], 90n);
+    assert.deepEqual(c.ticks.map((t) => t.value), [80n, 90n, 100n, 110n, 120n]);
+    assert.deepEqual(c.ticks.map((t) => t.y), [10_000, 7_500, 5_000, 2_500, 0], "highest at the top");
+    assert.deepEqual(c.points.map((p) => p.x), [0, 5_000, 10_000]);
+    assert.equal(c.floorY, 7_500);
+  });
+  it("holds a flat series, a single period, figures below nought and amounts past a double", () => {
+    assert.ok(chart([5n, 5n], null).ticks.length >= 2, "a flat series still has a scale");
+    assert.deepEqual(chart([7n], null).points.map((p) => p.x), [5_000]);
+    assert.deepEqual(chart([-30n, 10n], null).ticks.map((t) => t.value), [-30n, -20n, -10n, 0n, 10n]);
+    assert.equal(chart([9007199254740993n, 9007199254740995n], null).points.length, 2);
+    assert.deepEqual(chart([], 5n), { width: 1000, height: 300, line: "", area: "", points: [], ticks: [], floorY: null });
+  });
+  it("never draws the curve past a real figure", () => {
+    const c = chart([10n, 50n, 48n, 90n, 20n], null);
+    const curve = c.line.slice(1).split(" C").flatMap((part) => part.split(" ").filter((_, i) => i % 2 === 1).map(Number));
+    const real = c.points.map((p) => (p.y * c.height) / 10_000), lo = Math.min(...real), hi = Math.max(...real);
+    assert.ok(curve.length === 13 && curve.every((y) => y >= lo - 0.1 && y <= hi + 0.1), c.line);
+  });
+  it("names the first and last period, evenly when it can, and the year only when it changes", () => {
+    assert.deepEqual([0, 1, 2, 10, 9, 12].map(namedPeriods), [[], [0], [0, 1], [0, 3, 6, 9], [0, 2, 4, 6, 8], [0, 3, 6, 8, 11]]);
+    assert.deepEqual(dayLabels(day, ROWS.slice(1, 3)), ["1 Dec", "2 Dec"]);
+    assert.deepEqual(dayLabels(day, [row("a", { day: "2026-12-31" }), row("b", { day: "2027-01-01" })]), ["31 Dec 2026", "1 Jan 2027"]);
+    assert.deepEqual([axisValue(revenue, 350000n), axisValue(revenue, 1250n), axisValue(wait, 15n)], ["$3,500", "$12.50", "15 min"]);
+  });
+  it("shows one chart, the first, and keeps the others ready", () => {
+    const html = renderKpiStrip(organInput({ rows: ROWS, metrics: METRICS, bind: { date: day } }));
+    assert.deepEqual([...html.matchAll(/data-chart="(\w+)"( hidden)?/g)].map((m) => [m[1], m[2] !== undefined]), [["revenue", false], ["wait", true], ["noShow", true]]);
+    assert.equal([...html.matchAll(/aria-pressed="true"/g)].length, 1);
   });
 });

@@ -74,6 +74,9 @@ a { color: var(--ui-accent); }
 .ui-page .ui-layout > .ui-card > h2 + * { margin-top: 0; }
 .ui-footer { padding: var(--ui-space-3) var(--ui-gutter); color: var(--ui-muted); font-size: var(--ui-step-n1); border-top: 1px solid var(--ui-line); }
 .ui-card { background: var(--ui-surface); border: var(--ui-card-border); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-card); padding: var(--ui-space-4); }
+/* One edge round the work: rows, a chart or a form sit in it and nothing inside is boxed again. */
+.ui-frame { overflow: hidden; background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-card); }
+.ui-tile { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: min(var(--ui-radius-control), 10px); background: color-mix(in oklab, var(--ui-accent) 10%, var(--ui-raised)); color: var(--ui-ink); font-size: var(--ui-step-n1); font-weight: 600; letter-spacing: 0; }
 .ui-toolbar { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); align-items: center; justify-content: space-between; }
 .ui-row { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); align-items: center; }
 .ui-toolbar > .ui-row { flex: 1 1 auto; }
@@ -110,7 +113,12 @@ a { color: var(--ui-accent); }
 .ui-table-wrap { overflow-x: auto; margin-top: var(--ui-space-3); }
 .ui-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--ui-step-0); }
 .ui-table td { height: var(--ui-row); max-width: 320px; padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-table tbody tr:last-child td { border-bottom: 0; }
 .ui-table td:first-child { font-weight: 500; }
+.ui-frame .ui-table-wrap { margin-top: 0; }
+.ui-frame .ui-table th { background: var(--ui-surface); }
+.ui-frame .ui-table :is(th, td):first-child { padding-left: var(--ui-space-4); }
+.ui-frame .ui-table :is(th, td):last-child { padding-right: var(--ui-space-4); }
 .ui-table td.ui-cell-num { text-align: right; }
 .ui-table tbody tr:hover td { background: var(--ui-raised); }
 .ui-table th { background: var(--ui-canvas); color: var(--ui-muted); text-align: left; font-size: var(--ui-step-n1); font-weight: 500; height: var(--ui-control); padding: 0 var(--ui-space-3); border-bottom: 1px solid var(--ui-line); white-space: nowrap; }

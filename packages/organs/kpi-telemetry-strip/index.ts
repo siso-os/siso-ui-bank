@@ -1,4 +1,4 @@
 // Door: kpi-telemetry-strip organ.
-export { computeKpis, sparkline } from "./kpi.core.ts";
-export type { Kpi, Spark } from "./kpi.core.ts";
-export { renderKpiStrip, KPI_CSS } from "./render.core.ts";
+export { chart, computeKpis, namedPeriods, sparkline } from "./kpi.core.ts";
+export type { Chart, ChartPoint, Kpi, Spark } from "./kpi.core.ts";
+export { axisValue, dayLabels, renderKpiStrip, KPI_CSS } from "./render.core.ts";

@@ -11,6 +11,11 @@ Menu icons (packages/compiler/icons.core.ts)
   Lucide, https://lucide.dev
   ISC License, Copyright (c) Lucide Contributors; portions MIT, Copyright (c) 2013-2022 Cole Bemis (Feather)
 
+Layouts of the six screens (packages/organs)
+  Drawn again here after parts UI Hub picked. No code of theirs is included.
+  hyperblur, https://hyperblur.dev, MIT License, Copyright (c) 2026 Hyperblur
+  reui, https://github.com/keenthemes/reui, MIT License, Copyright (c) 2025 Keenthemes Inc
+
 MIT License text
 
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated

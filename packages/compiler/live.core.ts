@@ -33,6 +33,7 @@ export const LIVE_JS = `(() => {
       return (n < 0n ? "-" : "") + (before ? sym + body : body + sym);
     };
   };
+  const bar = (c, label, n, most) => { c.dataset.label = label; const a = n < 0n ? -n : n; c.style.setProperty("--bar", (most ? Number((a * 100n + most / 2n) / most) : 0) + "%"); return c; };
   const td = (text, cls) => { const c = document.createElement("td"), v = document.createElement("span"); v.className = "ui-num " + (cls || ""); v.textContent = text; c.append(v); return c; };
 
   const ledger = () => {
@@ -49,10 +50,11 @@ export const LIVE_JS = `(() => {
         for (const t of [b, sum]) { t[n < 0n ? "outflow" : "inflow"] += n; t.net += n; t.count += 1; }
         seen.set(key, b);
       }
+      const most = [...seen.values()].flatMap((b) => [b.inflow, -b.outflow]).reduce((a, b) => (b > a ? b : a), 0n);
       body.replaceChildren(...[...seen].sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, b]) => {
         const tr = document.createElement("tr"), th = document.createElement("th");
         th.scope = "row"; th.textContent = when(key);
-        tr.append(th, td(money(b.inflow)), td(money(b.outflow)), td(money(b.net), tone(b.net)), td(String(b.count)));
+        tr.append(th, bar(td(money(b.inflow)), "In", b.inflow, most), bar(td(money(b.outflow)), "Out", b.outflow, most), td(money(b.net), tone(b.net)), td(String(b.count)));
         return tr;
       }));
       for (const k of ["inflow", "outflow", "net"]) { const v = one("[data-total=" + k + "] .ui-num"); v.textContent = money(sum[k]); v.dataset.minor = String(sum[k]); if (k === "net") v.className = "ui-num " + tone(sum.net); }
@@ -85,6 +87,7 @@ export const LIVE_JS = `(() => {
       }
       return first.indexOf(a) - first.indexOf(b);
     };
+    const sums = all("[data-total-of]").map((c) => [c, wording(c.textContent, Number(c.dataset.digits))]);
     const draw = () => {
       const q = one("[data-search]").value.trim().toLowerCase(), picks = all("[data-filter]").filter((s) => s.value);
       let n = 0;
@@ -94,11 +97,15 @@ export const LIVE_JS = `(() => {
         body.append(r);
       }
       one("[data-empty]").hidden = n > 0;
+      for (const [c, money] of sums) c.textContent = money(first.filter((r) => !r.hidden).reduce((t, r) => t + BigInt(cells(r, c.dataset.totalOf).dataset.sortValue || 0), 0n));
+      if (one("[data-shown-count]")) { one("[data-shown-count]").textContent = String(n); one("[data-shown-word]").textContent = n === 1 ? "row" : "rows"; }
+      for (const t of all("[data-tab-of]")) press(t, one('[data-filter="' + t.dataset.tabOf + '"]').value === t.dataset.tabValue);
       for (const th of all("th[data-key]")) { const k = sort.find((s) => s.key === th.dataset.key); th.setAttribute("aria-sort", k ? (k.dir === "asc" ? "ascending" : "descending") : "none"); }
     };
     root.addEventListener("input", draw);
     root.addEventListener("click", (e) => {
-      const s = e.target.closest("[data-sort]"), x = e.target.closest("[data-export]");
+      const s = e.target.closest("[data-sort]"), x = e.target.closest("[data-export]"), t = e.target.closest("[data-tab-of]");
+      if (t) { one('[data-filter="' + t.dataset.tabOf + '"]').value = t.dataset.tabValue; draw(); }
       if (s) {
         const key = s.dataset.sort, was = sort.find((k) => k.key === key), next = !was ? { key, dir: "asc" } : was.dir === "asc" ? { key, dir: "desc" } : null;
         sort = !e.shiftKey ? [next] : was ? sort.map((k) => (k === was ? next : k)) : [...sort, next];
@@ -137,6 +144,7 @@ export const LIVE_JS = `(() => {
         from = open;
         content.replaceChildren(one('template[data-detail-for="' + CSS.escape(open.dataset.open) + '"]').content.cloneNode(true));
         one("[data-drawer-title]").textContent = one(".ui-record-title", open).textContent;
+        one("[data-drawer-tile]").textContent = one(".ui-tile", open).textContent;
         show(true);
       } else if (t) tab(t);
       else if (e.target === scrim || e.target.closest("[data-close]")) show(false);
@@ -198,8 +206,15 @@ export const LIVE_JS = `(() => {
   };
 
   const approvals = () => {
-    const tally = () => { for (const k of ["pending", "approved", "rejected"]) one("[data-count=" + k + "]").textContent = String(all('[data-item][data-state="' + k + '"]').length); };
+    const desk = one(".ui-desk"), said = new Map(all("[data-pick]").map((a) => [a, one("[data-pick-state]", a).textContent]));
+    if (one("[data-pick]")) desk.dataset.one = "";
+    const pick = (a) => { for (const [x] of said) { if (x === a) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); } for (const i of all("[data-item]")) i.toggleAttribute("data-picked", i.dataset.item === a.dataset.pick); };
+    const tally = () => {
+      for (const [a, was] of said) { const state = one('[data-item="' + CSS.escape(a.dataset.pick) + '"]').dataset.state, done = state !== "pending"; if (done) a.dataset.state = state; else delete a.dataset.state; one("[data-pick-state]", a).textContent = done ? state[0].toUpperCase() + state.slice(1) : was; }
+      for (const k of ["pending", "approved", "rejected"]) one("[data-count=" + k + "]").textContent = String(all('[data-item][data-state="' + k + '"]').length); };
     root.addEventListener("click", (e) => {
+      const go = e.target.closest("[data-pick]");
+      if (go) { e.preventDefault(); return pick(go); }
       const b = e.target.closest("[data-decide], [data-undo]"), item = e.target.closest("[data-item]");
       if (!b || b.getAttribute("aria-disabled") === "true") return;
       const err = one("[data-error]", item), wrap = one("[data-reason-wrap]", item), final = item.dataset.reversibility === "one_way_door";
@@ -219,7 +234,14 @@ export const LIVE_JS = `(() => {
     });
   };
 
-  ({ "ledger-money-view": ledger, "record-table": table, "entity-detail-drawer": drawer, "form-wizard": wizard, "approval-queue": approvals })[root.dataset.organ]?.();
+  const figures = () => root.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-kpi]");
+    if (!b) return;
+    all("[data-kpi]").forEach((k) => press(k, k === b));
+    all("[data-chart]").forEach((c) => { c.hidden = c.dataset.chart !== b.dataset.kpi; });
+  });
+
+  ({ "kpi-telemetry-strip": figures, "ledger-money-view": ledger, "record-table": table, "entity-detail-drawer": drawer, "form-wizard": wizard, "approval-queue": approvals })[root.dataset.organ]?.();
   root.addEventListener("click", (e) => { const a = e.target.closest("[data-action]"); if (a && a.getAttribute("aria-disabled") !== "true") say(a.textContent.trim() + ": your app does this part"); });
 })();
 `;

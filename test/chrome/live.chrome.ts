@@ -8,9 +8,9 @@ import { join } from "node:path";
 import { launchChrome, type Browser } from "../../bin/cdp.ts";
 import { serveDir } from "../../bin/run-crucible.ts";
 import { loadExample } from "../../bin/build-examples.ts";
-import { formatMinor, formatPeriod, parseCurrency } from "../../packages/contract/index.ts";
+import { formatMinor, formatPeriod, parseCurrency, toMinor } from "../../packages/contract/index.ts";
 import { organInput, parseDataset, parseEdg, validateScreen } from "../../packages/compiler/index.ts";
-import { createLedger, createTable, ledgerBinding, reduceLedger, reduceTable, rollup, totals, visibleEntries, visibleRows, type OrganInput, type Period } from "../../packages/organs/index.ts";
+import { columnTotals, createLedger, createTable, ledgerBinding, reduceLedger, reduceTable, rollup, tabField, totals, visibleEntries, visibleRows, type OrganInput, type Period } from "../../packages/organs/index.ts";
 
 let dir = "", browser: Browser, served: { origin: string; close: () => Promise<void> };
 before(async () => {
@@ -29,6 +29,7 @@ async function open(page: string): Promise<{ run: Run; errors: string[] }> {
   cdp.on((e) => { if (e.sessionId === sessionId && e.method === "Runtime.exceptionThrown") errors.push(JSON.stringify(e.params)); });
   await cdp.send("Page.enable", {}, sessionId);
   await cdp.send("Runtime.enable", {}, sessionId);
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
   const loaded = cdp.waitFor("Page.loadEventFired", sessionId);
   await cdp.send("Page.navigate", { url: `${served.origin}/${page}` }, sessionId);
   await loaded;
@@ -95,6 +96,36 @@ test("the table sorts, searches and filters as the core does", { timeout: 60_000
     core = reduceTable(core, { type: "search", query: text });
     await same(`search ${text}`);
   }
+  assert.deepEqual(errors, []);
+});
+
+test("the status tabs filter the rows, and the foot adds up what is left", { timeout: 60_000 }, async () => {
+  const { run, errors } = await open("commissions.html"), given = await input("atelier-os", "commissions");
+  const tab = tabField(given.columns);
+  assert.ok(tab !== null, "commissions have a short status");
+  for (const value of [...tab.values, ""]) {
+    await run(`$('[data-tab-of="${tab.key}"][data-tab-value="${value}"]').click()`);
+    const left = visibleRows(reduceTable(createTable(given.columns, given.rows, []), { type: "filter", key: tab.key, values: value === "" ? [] : [value] }));
+    const sums = columnTotals(given.columns, left).flatMap((t, i) => { const c = given.columns[i]?.currency ?? null; return given.columns[i]?.kind === "money_minor" && c !== null ? [formatMinor(t ?? toMinor(0n), c)] : []; });
+    assert.deepEqual(await run(`return { rows: shown("tbody tr").length, count: $("[data-shown-count]").textContent, sums: all("[data-total-of]").map((c) => c.textContent), on: all("[data-tab-of][aria-pressed=true]").map((b) => b.dataset.tabValue) }`), { rows: left.length, count: String(left.length), sums, on: [value] }, value || "all");
+  }
+  assert.deepEqual(errors, []);
+});
+
+test("choosing a figure shows its chart", { timeout: 60_000 }, async () => {
+  const { run, errors } = await open("pulse.html");
+  const keys = await run<string[]>(`return all("[data-kpi]").map((k) => k.dataset.kpi)`);
+  for (const key of keys) assert.deepEqual(await run(`$('[data-kpi="${key}"]').click(); return [shown("[data-chart]").map((c) => c.dataset.chart), all("[data-kpi][aria-pressed=true]").length]`), [[key], 1]);
+  assert.deepEqual(errors, []);
+});
+
+test("choosing a decision shows that one, and the list says how it went", { timeout: 60_000 }, async () => {
+  const { run, errors } = await open("approvals.html");
+  const ids = await run<string[]>(`return all("[data-pick]").map((a) => a.dataset.pick)`);
+  assert.ok(ids.length > 1);
+  for (const id of ids) assert.deepEqual(await run(`$('[data-pick="${id}"]').click(); return [shown("[data-item]").map((i) => i.dataset.item), all("[data-pick][aria-current]").map((a) => a.dataset.pick)]`), [[id], [id]]);
+  const words = await run(`const i = all("[data-item]").find((x) => x.dataset.reversibility !== "one_way_door"), a = $('[data-pick="' + i.dataset.item + '"] [data-pick-state]'), before = a.textContent; i.querySelector("[data-decide=approve]").click(); const after = a.textContent; i.querySelector("[data-undo]").click(); return [after, a.textContent === before]`);
+  assert.deepEqual(words, ["Approved", true]);
   assert.deepEqual(errors, []);
 });
 

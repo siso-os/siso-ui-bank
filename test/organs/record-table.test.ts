@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createTable, csvCell, editRequest, exportCsv, reduceTable, renderRecordTable, visibleRows } from "../../packages/organs/index.ts";
+import { columnTotals, createTable, csvCell, editRequest, exportCsv, reduceTable, renderRecordTable, tabField, visibleRows } from "../../packages/organs/index.ts";
 import { defineField } from "../../packages/contract/index.ts";
 import type { TableEvent, TableState } from "../../packages/organs/index.ts";
 import { DEALS, F, cap, organInput, write } from "../../test-support/fixtures.ts";
@@ -140,5 +140,20 @@ describe("record-table: HTML", () => {
     const html = renderRecordTable(organInput({ rows: [{ id: "x", values: { name: "<img src=x onerror=alert(1)>" } }] }));
     assert.doesNotMatch(html, /<img src=x/);
     assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  });
+});
+
+describe("record-table: tabs and totals", () => {
+  it("lays a short status out as tabs with their counts, and nothing else", () => {
+    assert.equal(tabField([F.name, F.stage])?.key, "stage");
+    assert.equal(tabField([F.name, defineField("kind", "enum", { values: ["a", "b"] })]), null, "a choice that is not a status stays a list");
+    assert.equal(tabField([defineField("status", "enum", { values: ["a", "b", "c", "d", "e", "f"] })]), null, "six words do not fit");
+    const html = renderRecordTable(organInput({}));
+    assert.deepEqual([...html.matchAll(/data-tab-value="(\w*)"[^>]*>\w+ <span[^>]*>(\d+)</g)].map((m) => `${m[1]}:${m[2]}`), [":5", "lead:1", "active:2", "won:1", "lost:1"]);
+  });
+  it("adds money up to the last unit, and leaves counts alone", () => {
+    assert.deepEqual(columnTotals([F.name, F.amount, F.seats], DEALS), [null, 9007199256230993n, null]);
+    assert.deepEqual(columnTotals([F.amount], []), [null]);
+    assert.match(renderRecordTable(organInput({})), /<tfoot>[\s\S]*data-total-of="amount" data-minor="9007199256230993"/);
   });
 });

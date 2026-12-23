@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { defineField } from "../../packages/contract/index.ts";
-import { createDrawer, reduceDrawer, relatedRows, renderDrawer, trapFocus } from "../../packages/organs/index.ts";
+import { createDrawer, initials, recordColumns, reduceDrawer, relatedRows, renderDrawer, trapFocus } from "../../packages/organs/index.ts";
 import type { DrawerEvent, DrawerState } from "../../packages/organs/index.ts";
 import { DEALS, F, cap, organInput, read, row, write } from "../../test-support/fixtures.ts";
 
@@ -90,5 +90,13 @@ describe("entity-detail-drawer: HTML", () => {
   it("gates actions by capability with a visible reason", () => {
     assert.match(html, /data-action="email"[^>]*data-testid="deals-action-email">/);
     assert.match(html, /data-action="archive"[^>]*aria-disabled="true" title="Needs capability deal:delete"/);
+  });
+});
+
+describe("entity-detail-drawer: the list", () => {
+  it("puts figures at the right and gives a name its initials", () => {
+    const c = recordColumns([F.name, F.amount, F.client, F.seats]);
+    assert.deepEqual([c.title?.key, c.words.map((f) => f.key), c.figures.map((f) => f.key)], ["name", ["client"], ["amount", "seats"]]);
+    assert.deepEqual(["Quill and Compass", "The Kaplan family", "R. Vance", "élan", "F-3391", "—"].map(initials), ["QC", "KF", "RV", "É", "F3", ""]);
   });
 });
