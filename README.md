@@ -25,7 +25,7 @@ npm run build:examples        # needs Node 22.18 or newer, and nothing else
 open .out/examples/agency-ops/index.html
 ```
 
-The pages answer: filter the ledger, open a patron, fill in a form, turn a request down. Nothing leaves your machine.
+The pages answer: filter the ledger, open a patron, fill in a form, turn a request down, pick a figure to see its chart. Nothing leaves your machine.
 Change `examples/agency-ops/brand.json` to another look and run it again.
 
 ## What you write
@@ -129,6 +129,9 @@ brings the list up to date. The looks come from [awesome-design-md](https://gith
 ## The six organs
 
 `record-table`, `ledger-money-view`, `entity-detail-drawer`, `approval-queue`, `kpi-telemetry-strip`, `form-wizard`.
+
+Each is laid out after the part [UI Hub](https://ui.sisolabs.space) picks for that job, and its file names the part
+([NOTICE](NOTICE) has the credits). When the hub picks a better one, the organ is where to change it.
 See `packages/organs/registry.core.ts` for each organ's purpose and binding rules.
 
 ## What the compiler refuses

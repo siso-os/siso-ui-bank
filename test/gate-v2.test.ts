@@ -135,7 +135,7 @@ test("the craft gate passes project sources and compiled examples, including Age
     if (app === "agency-ops") {
       const grid = files["engagements.html"] ?? "", ledger = files["ledger.html"] ?? "";
       assert.match(grid, /data-organ-root="record-table"[\s\S]*id="engagements-title"[\s\S]*<table[^>]*role="grid"[^>]*aria-labelledby="engagements-title"/);
-      assert.match(ledger, /data-organ-root="ledger-money-view"[\s\S]*<table[^>]*data-rollup><caption[^>]*>By period<\/caption>[\s\S]*<table[^>]*data-entries><caption[^>]*>Entries<\/caption>/);
+      assert.match(ledger, /data-organ-root="ledger-money-view"[\s\S]*<table[^>]*data-entries><caption[^>]*>Entries<\/caption>[\s\S]*<table[^>]*data-rollup><caption[^>]*>By period<\/caption>/);
       assert.deepEqual([grid, ledger].map((html) => [...html.matchAll(/<table\b/g)].length), [1, 2]);
     }
   }

@@ -86,6 +86,9 @@ export const isStatusField = (f: FieldDef): boolean => f.kind === "enum" && /(^|
 /** A status as a soft chip with a dot. `text` is already escaped. */
 export const chip = (value: string, text: string): string => `<span class="ui-chip ui-chip--${chipTone(value)}">${text}</span>`;
 
+/** Up to two letters that stand for a name, for the tile beside it. */
+export const initials = (name: string): string => name.split(/[^\p{L}\p{N}]+/u).filter((w) => w !== "" && !/^(and|of|the)$/i.test(w)).slice(0, 2).map((w) => (Array.from(w)[0] ?? "").toUpperCase()).join("");
+
 export const cellOf = (row: Row, key: string): CellValue => row.values[key] ?? null;
 export const esc = escapeHtml;
 /** A field's name where a person types into it: the unit is said, because no figure beside it says it yet. */

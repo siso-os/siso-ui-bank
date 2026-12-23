@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { defineField } from "../../packages/contract/index.ts";
-import { createLedger, isSealed, reconcile, reduceLedger, renderLedger, rollup, statusCounts, totals, visibleEntries } from "../../packages/organs/index.ts";
+import { barsOf, createLedger, isSealed, reconcile, reduceLedger, renderLedger, rollup, statusCounts, totals, visibleEntries } from "../../packages/organs/index.ts";
 import type { LedgerBinding, LedgerEvent, LedgerState } from "../../packages/organs/index.ts";
 import { USD, organInput, row } from "../../test-support/fixtures.ts";
 
@@ -89,5 +89,13 @@ describe("ledger-money-view: HTML", () => {
     assert.match(html, /data-minor="9007199254740993"/);
     assert.match(html, /data-currency="USD" data-digits="2"/);
     assert.doesNotMatch(html, /NaN|undefined|e\+/);
+  });
+});
+
+describe("ledger: bars", () => {
+  it("draws every period to one scale", () => {
+    const s = createLedger(BIND, [row("a", { date: "2026-10-01", amount: 10000n, status: "cleared" }), row("b", { date: "2026-10-02", amount: -5000n, status: "cleared" }), row("c", { date: "2026-11-02", amount: 2500n, status: "cleared" })]);
+    assert.deepEqual(barsOf(rollup(s)), [{ in: 100, out: 50 }, { in: 25, out: 0 }]);
+    assert.deepEqual(barsOf([]), []);
   });
 });

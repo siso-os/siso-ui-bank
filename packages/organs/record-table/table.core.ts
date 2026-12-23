@@ -1,6 +1,7 @@
 // record-table core: a pure state machine for multi-sort, search, filter, keyboard cursor, inline edit and CSV.
-import { compareCells, idempotencyKey, parseCellInput, plainCell, readCell, showCell } from "../../contract/index.ts";
-import type { CellValue, FieldDef, Row } from "../../contract/index.ts";
+import { compareCells, idempotencyKey, parseCellInput, plainCell, readCell, showCell, sumMinor, toMinor } from "../../contract/index.ts";
+import type { CellValue, FieldDef, MinorUnits, Row } from "../../contract/index.ts";
+import { isStatusField } from "../shared.core.ts";
 
 export type SortDir = "asc" | "desc";
 export interface SortKey {
@@ -189,3 +190,14 @@ export function exportCsv(s: TableState): string {
   const body = visibleRows(s).map((row) => s.columns.map((f) => csvCell(plainCell(f, readCell(f, row)))).join(","));
   return `${[header, ...body].join("\r\n")}\r\n`;
 }
+
+/** What each money column of these rows comes to; null for a column that is not money, or has none. */
+export function columnTotals(columns: readonly FieldDef[], rows: readonly Row[]): (MinorUnits | null)[] {
+  return columns.map((f) => {
+    const parts = f.kind === "money_minor" ? rows.flatMap((r) => { const v = r.values[f.key]; return v === null || v === undefined ? [] : [toMinor(v)]; }) : [];
+    return parts.length === 0 ? null : sumMinor(parts);
+  });
+}
+
+/** A choice short enough to lay out as tabs: the status of a row, in up to five words. */
+export const tabField = (columns: readonly FieldDef[]): FieldDef | null => columns.find((f) => isStatusField(f) && f.values.length <= 5) ?? null;

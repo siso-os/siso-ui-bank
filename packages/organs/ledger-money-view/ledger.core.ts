@@ -129,3 +129,11 @@ export const currencyOf = (s: LedgerState): CurrencyCode => {
   if (c === null) throw new TypeError("ledger amount field has no currency");
   return c;
 };
+
+/** How long a period's two bars are, in whole percent of the largest amount on show. */
+export function barsOf(rows: readonly Rollup[]): { readonly in: number; readonly out: number }[] {
+  const size = (n: bigint): bigint => (n < 0n ? -n : n);
+  const most = rows.reduce((m, r) => [size(r.inflow), size(r.outflow)].reduce((a, b) => (b > a ? b : a), m), 0n);
+  const share = (n: bigint): number => (most === 0n ? 0 : Number((size(n) * 100n + most / 2n) / most));
+  return rows.map((r) => ({ in: share(r.inflow), out: share(r.outflow) }));
+}
