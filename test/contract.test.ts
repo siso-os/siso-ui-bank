@@ -138,7 +138,7 @@ describe("a figure carries its unit, so its name does not", () => {
     assert.equal(formatCell(f, 225), "2.25%");
   });
   it("a graph field is named without its unit, and a form says it", () => {
-    const edg = parseEdg({ edg: 2, name: "x", schema: "x", tenant: "t_id", idempotency: true, audit: true, cursorPagination: true, tiers: { owner: "privileged" }, entities: { job: { path: "/jobs", table: "jobs", primaryKey: "id", fields: { id: "uuid public generated", done_bp: "int internal nullable", length_minutes: "int internal nullable" }, scopes: {}, rules: ["allow owner * *"] } } });
+    const edg = parseEdg({ edg: 2, name: "x", schema: "x", tenant: "t_id", idempotency: true, audit: true, cursorPagination: true, tiers: { owner: "privileged" }, entities: { job: { path: "/jobs", table: "jobs", primaryKey: "id", fields: { id: "uuid public generated", done_bp: "int internal nullable", length_minutes: "int internal nullable" }, scopes: { all_rows: "" }, rules: ["allow owner * * @all_rows"] } } });
     const [, done, length] = edg.entities["job"]?.fields ?? [];
     assert.deepEqual([done?.label, length?.label], ["Done", "Length"]);
     assert.ok(length !== undefined && inputLabel(length) === "Length, in minutes");
