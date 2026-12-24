@@ -20,7 +20,7 @@ Node >= 22.18 runs `.ts` directly. Zero runtime deps; dev tools exact-pinned.
 1. Import another package only through its door: `packages/<pkg>/index.ts`.
 2. `*.core.ts` is pure: no clock, randomness, I/O or `node:` imports. I/O lives in `bin/` only.
 3. Untrusted JSON enters via `parseJson` / `parseEdg` / `parseScreenSpec` / `parseBrandDna`; all fail closed.
-   `edg.json` is Bedrock EDG v2 only. `packages/edg/spec.ts` is Bedrock's, kept in step by a job: mend it there.
+   `edg.json` is Bedrock EDG v2. `packages/edg/spec.ts` is Bedrock's, kept in step by a job: fix it there
 4. Money is integer minor units (`bigint`). Permissions are `entity:action` capabilities from EDG rules, never roles.
 5. Every write declares a capability and `idempotent: true`; its request carries an `Idempotency-Key`.
 6. Brand DNA that misses WCAG AA throws `ContrastViolationError`; never lower a threshold to pass.
