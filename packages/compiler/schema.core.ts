@@ -1,5 +1,6 @@
 // Bedrock EDG v2 (the one EDG for every SISO repo) and ScreenSpec, parsed strictly. Unknown keys, floats,
 // unsafe text and bad shapes are collected as typed issues and thrown together (fail closed, all at once).
+import { EdgSpecError, ENTITY_KEYS, FIELD_OPTIONS, FIELD_TYPES, GRAPH_KEYS, parseGraph, SENSITIVITIES } from "../edg/index.ts";
 import { ACTIONS, defineField, isList, isRecord, isSafeLabel, isSlug, parseCapability, parseCurrency, titleCase } from "../contract/index.ts";
 import type { Capability, CurrencyCode, FieldDef, FieldKind } from "../contract/index.ts";
 
@@ -87,8 +88,9 @@ export interface ScreenSpec {
 const MONEY_NAME = /(amount|price|total|cost|fee|balance|money|payout|revenue|salary|wage|budget|deposit|refund|invoice|subtotal|tax|tip)/i;
 const PASCAL = /^[A-Z][A-Za-z0-9]{0,40}$/;
 
-function strictKeys(v: Readonly<Record<string, unknown>>, allowed: readonly string[], path: string, issues: Issues): void {
-  for (const k of Object.keys(v)) if (!allowed.includes(k)) issues.add("unknown-key", `${path}.${k}`, `unknown key "${k}" (allowed: ${allowed.join(", ")})`);
+function strictKeys(v: Readonly<Record<string, unknown>>, allowed: Iterable<string>, path: string, issues: Issues): void {
+  const known = [...allowed];
+  for (const k of Object.keys(v)) if (!known.includes(k)) issues.add("unknown-key", `${path}.${k}`, `unknown key "${k}" (allowed: ${known.join(", ")})`);
 }
 
 function text(v: unknown, path: string, issues: Issues, fallback: string): string {
@@ -115,11 +117,8 @@ function bigintOf(v: unknown): bigint | null {
   return null;
 }
 
-// ---- Bedrock EDG v2: the same top-level, entity and field grammar as siso-ecosystem/packages/edg/spec.ts ----
-const GRAPH_KEYS = ["edg", "name", "schema", "tenant", "tiers", "entities", "idempotency", "audit", "cursorPagination", "pageSize"] as const;
-const ENTITY_KEYS = ["path", "table", "primaryKey", "fields", "scopes", "rules"] as const;
-const FIELD_TYPES = ["uuid", "text", "int", "bigint", "bool", "timestamptz", "enum", "float"] as const;
-const SENSITIVITIES = ["public", "internal", "pii", "secret", "minor_money"] as const;
+// ---- Bedrock EDG v2: the words come from Bedrock's own reader (packages/edg/spec.ts, a copy its releases keep up to date), and that
+// reader has the last word in parseEdg. What is checked here names every mistake at once, and holds what only a screen needs. ----
 const IDENT = /^[a-z_][a-z0-9_]{0,47}$/;
 const ENTITY = /^[a-z][a-z0-9_]{0,31}$/;
 const ENUM_VALUE = /^[A-Za-z][A-Za-z0-9_]{0,47}$/;
@@ -135,7 +134,7 @@ function rawField(name: string, dsl: unknown, path: string, issues: Issues): Raw
   const opts = new Map<string, string>();
   for (const tok of rest) {
     const [key = "", val = ""] = tok.split(/=(.*)/s);
-    if (!["required", "nullable", "generated", "max", "min", "values", "default", "ref"].includes(key)) issues.add("unknown-key", path, `unknown field option "${tok}"`);
+    if (!FIELD_OPTIONS.some((k) => k === key)) issues.add("unknown-key", path, `unknown field option "${tok}"`);
     opts.set(key, val);
   }
   const o = (k: string): boolean => opts.has(k);
@@ -185,6 +184,14 @@ function toFieldDef(f: RawField, currency: string | undefined, primaryKey: strin
     max: f.type === "text" ? null : big("max"),
     maxLength: maxText > 0 ? maxText : null,
   });
+}
+
+/** Bedrock's own answer to a graph this file found nothing wrong with: what it refuses, no screen is made from. */
+function askBedrock(raw: unknown, issues: Issues): void {
+  try { parseGraph(raw); } catch (e) {
+    if (!(e instanceof EdgSpecError)) throw e;
+    issues.add("bad-shape", "edg", e.message);
+  }
 }
 
 /** Parses a Bedrock EDG v2 graph into the UI view. Throws ScreenSpecError listing every issue found. */
@@ -244,6 +251,7 @@ export function parseEdg(raw: unknown): Edg {
   for (const ent of Object.values(entities)) {
     for (const f of ent.fields) if (f.ref !== null && (entities[f.ref] === undefined || f.ref === ent.id)) issues.add("unknown-entity", `edg.entities.${ent.id}.fields.${f.key}`, `ref=${f.ref} is not another entity of this graph`);
   }
+  if (issues.list.length === 0) askBedrock(raw, issues);
   issues.done();
   return { name, tenant, capabilities: [...capabilities].sort(), entities };
 }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { ScreenSpecError, compileScreenToHtml, compileScreenToReact, parseDataset, parseEdg, validateScreen } from "../packages/compiler/index.ts";
 import type { Edg, IssueCode } from "../packages/compiler/index.ts";
 import { emitCss, preset } from "../packages/dna/index.ts";
+import { FIELD_OPTIONS } from "../packages/edg/index.ts";
 
 /** A Bedrock EDG v2 graph (siso-ecosystem/packages/edg/spec.ts accepts this exact shape). */
 const graph = (entities: Record<string, unknown>): Record<string, unknown> => ({
@@ -60,6 +61,21 @@ describe("compiler: reads Bedrock EDG v2 and nothing else", () => {
     rejects(() => parseEdg({ ...EDG_RAW, theme: "dark" }), "unknown-key");
     rejects(() => parseEdg(graph({ order: { ...entity(ORDER_FIELDS), label: "Order" } })), "unknown-key");
     rejects(() => parseEdg({ ...EDG_RAW, idempotency: false }), "write-not-idempotent");
+  });
+  it("reads every word Bedrock's own reader takes on a field, and refuses what that reader refuses", () => {
+    const how: Record<string, string> = {
+      required: "text internal required", nullable: "text internal nullable", generated: "timestamptz internal generated", unique: "text internal required unique",
+      once: "text internal required once", max: "int internal nullable max=9", min: "int internal nullable min=1", values: "enum internal nullable values=a|b",
+      final: "enum internal default=a values=a|b final=b", default: "int internal default=1", ref: "uuid internal nullable ref=order",
+    };
+    const line = (extra: string): unknown => graph({ order: entity(ORDER_FIELDS), line: { ...entity({ id: "uuid public generated", extra }), path: "/lines", table: "lines" } });
+    for (const word of FIELD_OPTIONS) {
+      const dsl = how[word] ?? `text internal nullable ${word}`;
+      assert.equal(parseEdg(line(dsl)).entities["line"]?.fields.some((f) => f.key === "extra"), true, `${word}: ${dsl}`);
+    }
+    rejects(() => parseEdg(line("text internal nullable forever")), "unknown-key");
+    // Right word by word, and still not a data model Bedrock would build: a new row would be finished before anybody touched it.
+    rejects(() => parseEdg(line("enum internal default=b values=a|b final=b")), "bad-shape");
   });
 });
 
