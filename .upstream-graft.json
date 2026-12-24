@@ -5,13 +5,13 @@
     "edg-spec": {
       "targetDir": "packages/edg",
       "files": {
-        "packages/edg/spec.ts": "d21664f8172146b43cb563172f99bd076cc2d38124caee87db25e3730b22c37c",
-        "packages/edg/spec.test.ts": "bb71587fb6dadfbc0223218c60e2fbd4fa5fb9d1eef436fd79796a4e085c864f"
+        "packages/edg/spec.ts": "16beaa4b74347b2213c99c9c8829ecbc4ff5d1263ff1c19c20ba506f1eb5612f",
+        "packages/edg/spec.test.ts": "685d6d90ae8c047eda6057b652fd0edd1ef227d1c581e4a01f252a59ab854a77"
       },
       "ciHook": "TZ=UTC node --test packages/edg/spec.test.ts",
       "from": {
-        "version": "3.22.1",
-        "ref": "f081416380e7725f142c8186aecec786e6a9cb33"
+        "version": "3.22.2",
+        "ref": "496cacdb3ae73db92f82dbd22d7ff092514ad18d"
       }
     }
   }
