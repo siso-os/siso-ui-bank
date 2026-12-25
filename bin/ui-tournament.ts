@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isList, isRecord, parseJson } from "../packages/contract/index.ts";
 import { compileScreenToHtml, parseDataset, parseEdg, parseScreenSpec } from "../packages/compiler/index.ts";
-import { compileDna, isPresetId, parseBrandDna, presetSpec } from "../packages/dna/index.ts";
+import { compileDna, isLookId, isPresetId, lookSpec, parseBrandDna, presetSpec } from "../packages/dna/index.ts";
 import { cull, renderRound, scoreRuns, swiss, THEMES, validateCalibration, variants, VIEWPORTS } from "../packages/crucible/index.ts";
 import { runPages } from "./run-crucible.ts";
 
@@ -14,7 +14,9 @@ const edg = parseEdg(read(join(app, "edg.json")));
 const raw = read(screen);
 const spec = parseScreenSpec(raw);
 const rawBrand = read(join(app, "brand.json"));
-const base = isRecord(rawBrand) && isPresetId(rawBrand["preset"]) ? presetSpec(rawBrand["preset"]) : parseBrandDna(rawBrand);
+const named = isRecord(rawBrand) ? rawBrand : {};
+const base = isLookId(named["look"]) ? lookSpec(named["look"])
+  : isPresetId(named["preset"]) ? presetSpec(named["preset"]) : parseBrandDna(rawBrand);
 const dataPath = join(app, "data.json");
 const data = existsSync(dataPath) ? parseDataset(read(dataPath), edg) : {};
 const calibration = pairs ? validateCalibration(read(pairs)) : null;
