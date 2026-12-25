@@ -24,10 +24,12 @@ describe("laws: the repo is clean", () => {
   });
   it("every package has a door and every organ folder has a core and a door", () => {
     const files = new Set(repoFiles(ROOT));
-    for (const p of ["contract", "dna", "organs", "compiler", "shared", "genome", "mcp", "gate", "crucible"]) assert.ok(files.has(`packages/${p}/index.ts`), p);
+    for (const p of ["contract", "dna", "organs", "compiler", "shared", "genome", "mcp", "gate",
+      "crucible"]) assert.ok(files.has(`packages/${p}/index.ts`), p);
     for (const o of ["record-table", "ledger-money-view", "entity-detail-drawer", "approval-queue", "kpi-telemetry-strip", "form-wizard"]) {
       assert.ok(files.has(`packages/organs/${o}/index.ts`), o);
-      assert.ok([...files].some((f) => f.startsWith(`packages/organs/${o}/`) && f.endsWith(".core.ts") && !f.endsWith("render.core.ts")), `${o} state core`);
+      assert.ok([...files].some((f) => f.startsWith(`packages/organs/${o}/`) && f.endsWith(".core.ts") && !f.endsWith("render.core.ts")), `${
+        o} state core`);
     }
   });
   it("no submodules and no file over 256 KiB", () => {
@@ -51,14 +53,15 @@ describe("laws: planted violations are caught", () => {
     assert.ok(lawsIn("test/a.test.ts", "await new Promise((r) => setTimeout(r, 50));").includes("no-sleep"));
   });
   it("impure cores", () => {
-    for (const src of ["const t = Date.now();", "const d = new Date();", "Math.random()", 'import { readFileSync } from "node:fs";', "process.env.X", "await fetch(url)"]) {
+    for (const src of ["const t = Date.now();", "const d = new Date();", "Math.random()", 'import { readFileSync } from "node:fs";', "process.env.X",
+      "await fetch(url)"]) {
       assert.ok(lawsIn("packages/x/thing.core.ts", src).includes("pure-core"), src);
     }
     assert.deepEqual(lawsIn("bin/tool.ts", "const t = Date.now();"), [], "bin/ may do I/O");
   });
   it("imports that skip a package door", () => {
     assert.ok(lawsIn("packages/compiler/a.core.ts", 'import { x } from "../organs/record-table/table.core.ts";').includes("door-import"));
-    assert.ok(lawsIn("test/a.test.ts", 'import { x } from "../packages/dna/brand.core.ts";').includes("door-import"));
+    assert.ok(lawsIn("test/a.test.ts", 'import { x } from "../packages/dna/palette.core.ts";').includes("door-import"));
     assert.deepEqual(lawsIn("packages/compiler/a.core.ts", 'import { x } from "../organs/index.ts";'), []);
     assert.deepEqual(lawsIn("packages/organs/a/b.core.ts", 'import { x } from "../shared.core.ts";'), [], "inside a package is free");
   });

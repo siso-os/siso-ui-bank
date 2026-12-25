@@ -23,12 +23,15 @@ export function readGenome(dir: string): GenomeFiles {
   return out;
 }
 
-export const exampleDirs = (): string[] => readdirSync(join(ROOT, "examples"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(ROOT, "examples", d.name)).toSorted();
+export const exampleDirs = (): string[] => readdirSync(join(ROOT, "examples"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(ROOT,
+  "examples", d.name)).toSorted();
 
 export function describeReport(dir: string, r: GenomeReport): string {
   const blockTag = r.blocks.length > 0 ? ` blocks=${r.blocks.length}` : "";
-  const head = `${r.ok ? "OK  " : "FAIL"} ${relative(ROOT, dir) || dir}  mode=${r.mode ?? "?"} dna=${r.dna ?? "?"} screens=${r.screens.length}${blockTag} digest=${r.digest.slice(0, 16)}`;
-  const screens = r.screens.map((s) => `     ${s.id.padEnd(14)} ${s.organ.padEnd(21)} module=${s.module.padEnd(10)} claim=${s.claim.padEnd(11)} class=${s.class.padEnd(11)} escape=${(s.escapeBp / 100).toFixed(2)}%`);
+  const head = `${r.ok ? "OK  " : "FAIL"} ${relative(ROOT, dir) || dir}  mode=${r.mode ?? "?"} dna=${r.dna ?? "?"} screens=${r.screens.length}${
+    blockTag} digest=${r.digest.slice(0, 16)}`;
+  const screens = r.screens.map((s) => `     ${s.id.padEnd(14)} ${s.organ.padEnd(21)} module=${s.module.padEnd(10)} claim=${s.claim.padEnd(11)} class=${
+    s.class.padEnd(11)} escape=${(s.escapeBp / 100).toFixed(2)}%`);
   return [head, ...screens, ...r.issues.map((i) => `     - [${i.code}] ${i.path}: ${i.message}`)].join("\n");
 }
 

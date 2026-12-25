@@ -94,7 +94,8 @@ export function reduceTable(s: TableState, e: TableEvent): TableState {
     case "filter":
       return { ...s, filters: { ...s.filters, [e.key]: e.values }, cursor: { row: 0, col: s.cursor.col } };
     case "focus":
-      return s.editing !== null ? s : { ...s, cursor: { row: clamp(e.row, 0, Math.max(0, visibleRows(s).length - 1)), col: clamp(e.col, 0, s.columns.length - 1) } };
+      return s.editing !== null ? s : { ...s, cursor: { row: clamp(e.row, 0, Math.max(0, visibleRows(s).length - 1)), col: clamp(e.col, 0,
+        s.columns.length - 1) } };
     case "key":
       return onKey(s, e.key);
     case "edit-input":
@@ -196,7 +197,8 @@ export function exportCsv(s: TableState): string {
 /** What each money column of these rows comes to; null for a column that is not money, or has none. */
 export function columnTotals(columns: readonly FieldDef[], rows: readonly Row[]): (MinorUnits | null)[] {
   return columns.map((f) => {
-    const parts = f.kind === "money_minor" ? rows.flatMap((r) => { const v = r.values[f.key]; return v === null || v === undefined ? [] : [toMinor(v)]; }) : [];
+    const parts = f.kind === "money_minor" ? rows.flatMap((r) => { const v = r.values[f.key]; return v === null || v === undefined ? [] : [toMinor(v)];
+      }) : [];
     return parts.length === 0 ? null : sumMinor(parts);
   });
 }

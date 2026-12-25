@@ -1,13 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkProbeSyntax } from "../test-support/probe.ts";
-import { auditLayout, crowdedTargets, layoutExpression, neighbourGap, orphanedRails, readLayout, textWalls, weakHierarchy } from "../packages/crucible/index.ts";
+import { auditLayout, crowdedTargets, layoutExpression, neighbourGap, orphanedRails, readLayout, textWalls,
+  weakHierarchy } from "../packages/crucible/index.ts";
 import type { RailItem, Target, TextBlock, UicLayout } from "../packages/crucible/index.ts";
 
 const rect = (left: number, top: number, w: number, h: number) => ({ left, top, right: left + w, bottom: top + h });
-const target = (id: string, group: string, tier: Target["tier"], emphasis: Target["emphasis"], r: ReturnType<typeof rect>): Target => ({ id, group, tier, emphasis, ...r });
+const target = (id: string, group: string, tier: Target["tier"], emphasis: Target["emphasis"], r: ReturnType<typeof rect>): Target => ({ id, group, tier,
+  emphasis, ...r });
 const column = (lefts: readonly number[]): RailItem[] => lefts.map((x, i) => ({ id: "r" + i, group: "rail", ...rect(x, 40 * i, 120, 32) }));
-const prose = (over: Partial<TextBlock> = {}): TextBlock => ({ id: "p", chars: 400, fontPx: 16, lineHeightPx: 24, breaks: 0, ...rect(0, 0, 560, 168), ...over });
+const prose = (over: Partial<TextBlock> = {}): TextBlock => ({ id: "p", chars: 400, fontPx: 16, lineHeightPx: 24, breaks: 0, ...rect(0, 0, 560, 168),
+  ...over });
 
 /** A clean confirm dialog footer plus a settings rail and readable prose, shaped like the shipped examples. */
 const clean: UicLayout = {
@@ -17,8 +20,10 @@ const clean: UicLayout = {
   rails: column([16, 16, 16, 16, 17]),
 };
 const planted: Record<string, UicLayout> = {
-  "UIC-01": { ...clean, targets: [target("tiny", "bar", "secondary", 1, rect(16, 16, 24, 24)), target("a", "row", "secondary", 1, rect(16, 100, 80, 44)), target("b", "row", "secondary", 1, rect(100, 100, 80, 44))] },
-  "UIC-02": { ...clean, targets: [target("no", "foot", "secondary", 2, rect(16, 760, 160, 44)), target("yes", "foot", "primary", 2, rect(200, 760, 160, 44))] },
+  "UIC-01": { ...clean, targets: [target("tiny", "bar", "secondary", 1, rect(16, 16, 24, 24)), target("a", "row", "secondary", 1, rect(16, 100, 80, 44)),
+    target("b", "row", "secondary", 1, rect(100, 100, 80, 44))] },
+  "UIC-02": { ...clean, targets: [target("no", "foot", "secondary", 2, rect(16, 760, 160, 44)), target("yes", "foot", "primary", 2, rect(200, 760, 160,
+    44))] },
   "UIC-03": { ...clean, rails: column([16, 16, 16, 23]) },
   "UIC-04": { ...clean, blocks: [prose({ chars: 2400, bottom: 168 }), prose({ id: "q", chars: 900, bottom: 400, lineHeightPx: 24 })] },
 };
@@ -48,7 +53,8 @@ test("UIC-01 flags undersized targets and cramped neighbours, but exempts inline
 });
 
 test("UIC-02 needs primary to be stronger in fill or 1.25x in area", () => {
-  const pair = (p: Target["emphasis"], s: Target["emphasis"], pw: number) => [target("s", "g", "secondary", s, rect(0, 0, 100, 40)), target("p", "g", "primary", p, rect(110, 0, pw, 40))];
+  const pair = (p: Target["emphasis"], s: Target["emphasis"], pw: number) => [target("s", "g", "secondary", s, rect(0, 0, 100, 40)), target("p", "g",
+    "primary", p, rect(110, 0, pw, 40))];
   assert.equal(weakHierarchy(pair(2, 2, 100)).length, 1);
   assert.equal(weakHierarchy(pair(2, 2, 124)).length, 1);
   assert.equal(weakHierarchy(pair(2, 2, 125)).length, 0);

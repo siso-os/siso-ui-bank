@@ -31,7 +31,8 @@ describe("approval-queue: decisions", () => {
     assert.match(run(confirmed, { type: "undo", itemId: "q3" }).error?.message ?? "", /cannot be reopened/);
   });
   it("each item is decided once; reversible decisions can be reopened", () => {
-    const s = run(s0, { type: "approve", itemId: "q1", confirmed: false }, { type: "approve", itemId: "q1", confirmed: false }, { type: "reject", itemId: "q1", reason: "changed my mind" });
+    const s = run(s0, { type: "approve", itemId: "q1", confirmed: false }, { type: "approve", itemId: "q1", confirmed: false }, { type: "reject",
+      itemId: "q1", reason: "changed my mind" });
     assert.equal(s.decisions.length, 1);
     assert.equal(run(s, { type: "undo", itemId: "q1" }).decisions.length, 0);
     assert.equal(run(s0, { type: "approve", itemId: "ghost", confirmed: true }), s0);
@@ -47,22 +48,26 @@ describe("approval-queue: decisions", () => {
     assert.ok(a !== undefined && b !== undefined && c !== undefined);
     assert.equal(a.idempotencyKey, b.idempotencyKey);
     assert.notEqual(a.idempotencyKey, c.idempotencyKey);
-    assert.deepEqual(decisionRequest(a, "approval"), { method: "POST", path: "/approval/q2/reject", headers: { "Content-Type": "application/json", "Idempotency-Key": a.idempotencyKey }, body: '{"reason":"dupe"}' });
+    assert.deepEqual(decisionRequest(a, "approval"), { method: "POST", path: "/approval/q2/reject", headers: { "Content-Type": "application/json",
+      "Idempotency-Key": a.idempotencyKey }, body: '{"reason":"dupe"}' });
   });
 });
 
 describe("approval-queue: diff and HTML", () => {
   it("diffLines is an LCS line diff", () => {
-    assert.deepEqual(diffLines("a\nb\nc", "a\nc\nd"), [{ op: "same", text: "a" }, { op: "del", text: "b" }, { op: "same", text: "c" }, { op: "add", text: "d" }]);
+    assert.deepEqual(diffLines("a\nb\nc", "a\nc\nd"), [{ op: "same", text: "a" }, { op: "del", text: "b" }, { op: "same", text: "c" }, { op: "add",
+      text: "d" }]);
     assert.deepEqual(diffLines("", "x"), [{ op: "add", text: "x" }]);
     assert.deepEqual(diffLines("x", "x"), [{ op: "same", text: "x" }]);
   });
   it("toItem refuses unknown reversibility", () => {
-    assert.throws(() => toItem(row("z", { t: "x", r: "maybe", b: "", a: "" }), { title: "t", reversibility: "r", before: "b", after: "a" }), /reversibility/);
+    assert.throws(() => toItem(row("z", { t: "x", r: "maybe", b: "", a: "" }), { title: "t", reversibility: "r", before: "b", after: "a" }),
+      /reversibility/);
   });
   it("renders badges, side-by-side diff, confirm box, reason box and the counter", () => {
     const subject = defineField("subject", "string"), rev = defineField("rev", "enum", { values: ["reversible", "money", "one_way_door"] });
-    const before = defineField("before", "string"), after = defineField("after", "string"), amount = defineField("amount", "money_minor", { currency: USD });
+    const before = defineField("before", "string"), after = defineField("after", "string"), amount = defineField("amount", "money_minor", {
+      currency: USD });
     const rows = ITEMS.map((i) => row(i.id, { subject: i.title, rev: i.reversibility, before: i.before, after: i.after, amount: 450000n }));
     const html = renderApprovalQueue(organInput({
       rows, columns: [amount], bind: { title: subject, reversibility: rev, before, after },
@@ -76,7 +81,8 @@ describe("approval-queue: diff and HTML", () => {
     assert.match(html, /data-reason minlength="4"/);
     assert.match(html, /<span data-count="pending">3<\/span> pending/);
     assert.match(html, /\$4,500\.00/);
-    const locked = renderApprovalQueue(organInput({ rows, columns: [], bind: { title: subject, reversibility: rev, before, after }, actions: [write("approve", "approval:update"), write("reject", "approval:update")] }));
+    const locked = renderApprovalQueue(organInput({ rows, columns: [], bind: { title: subject, reversibility: rev, before, after },
+      actions: [write("approve", "approval:update"), write("reject", "approval:update")] }));
     assert.match(locked, /data-decide="approve"[^>]*aria-disabled="true"/);
   });
 });

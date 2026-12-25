@@ -19,7 +19,8 @@ function color(value: unknown): Hex | null {
   if (value.startsWith("#")) return parseHex(value, "sample");
   const match = /^rgba?\(([^()]+)\)$/i.exec(value);
   const parts = match?.[1]?.trim().split(/[\s,/]+/).map(Number) ?? [];
-  if ((parts.length !== 3 && parts.length !== 4) || parts.slice(0, 3).some((n) => !Number.isInteger(n) || n < 0 || n > 255)) throw new DnaError("Expected sRGB channels");
+  if ((parts.length !== 3 && parts.length !== 4) || parts.slice(0, 3).some((n) => !Number.isInteger(n) || n < 0 ||
+    n > 255)) throw new DnaError("Expected sRGB channels");
   const alpha = parts[3] ?? 1;
   if (!(alpha >= 0 && alpha <= 1)) throw new DnaError("Invalid alpha");
   if (alpha < 1) return null; // A translucent layer alone cannot identify a paint.
@@ -37,10 +38,12 @@ function sample(raw: unknown) {
   if (!isRecord(raw)) throw new DnaError("Invalid style sample");
   const style = raw["style"] ?? raw["computedStyle"] ?? raw;
   if (!isRecord(style)) throw new DnaError("Expected computed styles");
-  const tag = String(raw["tag"] ?? raw["tagName"] ?? raw["role"] ?? "").toLowerCase();
+  const tagRaw = raw["tag"] ?? raw["tagName"] ?? raw["role"];
+  const tag = typeof tagRaw === "string" ? tagRaw.toLowerCase() : "";
   const height = dimension(raw["height"] ?? style["height"]);
   const duration = style["transitionDuration"];
-  const durations = duration === undefined ? [] : String(duration).split(",").map((v) => {
+  const durationStr = typeof duration === "string" ? duration : typeof duration === "number" ? String(duration) : "";
+  const durations = duration === undefined ? [] : durationStr.split(",").map((v) => {
     const m = /^(\d*\.?\d+)(ms|s)$/.exec(v.trim());
     if (!m) throw new DnaError("Expected a CSS duration");
     return Number(m[1]) * (m[2] === "s" ? 1000 : 1);
@@ -142,7 +145,8 @@ export function extractDna(input: unknown): Extraction {
     } catch (error) {
       if (!(error instanceof ContrastViolationError) || p === 1000) throw error;
       for (const key of ["ink", "accent", "focus", "negative", "positive", "caution"] as const) {
-        if (error.violations.some((v) => v.pair.startsWith(key + "/") || v.pair.startsWith("on-accent/") && key === "accent" || /^(muted|line-strong)\//.test(v.pair) && key === "ink")) {
+        if (error.violations.some((v) => v.pair.startsWith(key + "/") || v.pair.startsWith("on-accent/") && key === "accent" ||
+          /^(muted|line-strong)\//.test(v.pair) && key === "ink")) {
           seeds[key] = mixOklch(initial[key], endpoint, p + 20);
         }
       }

@@ -26,11 +26,15 @@ export type QueryInput = { intent: string; entityFields?: readonly string[]; max
 export type QueryResult = { organ: string | null; conf: "high" | "med" | "low" | "none"; why?: string; alt?: string[]; spec?: StarterSpec; next?: string };
 export type Answer = { result: QueryResult; text: string; tokens: number };
 
-const STOP = new Set(["a", "an", "the", "for", "of", "with", "and", "or", "to", "in", "on", "by", "my", "our", "page", "screen", "view", "ui", "show", "showing", "build", "make", "create", "need", "want", "that", "this", "all", "each", "every", "per", "using", "can", "user", "users", "i", "we", "me", "it", "its", "from", "into", "as", "is", "are", "be", "some", "new", "add", "allow", "let", "lets", "should", "sorting", "sortable", "strip", "when", "no", "exist"]);
+const STOP = new Set(["a", "an", "the", "for", "of", "with", "and", "or", "to", "in", "on", "by", "my", "our", "page", "screen", "view", "ui", "show",
+  "showing", "build", "make", "create", "need", "want", "that", "this", "all", "each", "every", "per", "using", "can", "user", "users", "i", "we", "me",
+    "it", "its", "from", "into", "as", "is", "are", "be", "some", "new", "add", "allow", "let", "lets", "should", "sorting", "sortable", "strip", "when",
+      "no", "exist"]);
 const FIELD = /^[a-z][a-z0-9_]{0,31}$/;
 
 const singular = (word: string): string =>
-  word.length > 4 && word.endsWith("ies") ? `${word.slice(0, -3)}y` : word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
+  word.length > 4 && word.endsWith("ies") ? `${word.slice(0,
+    -3)}y` : word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
 
 export const tokens = (intent: string): string[] => intent.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w !== "").slice(0, 64);
 
@@ -75,20 +79,24 @@ export function starterSpec(organ: CatalogOrgan, entity: string, given: readonly
     used.add(hit);
     return hit;
   };
-  const base = { id: `${entity.replaceAll("_", "-")}-${organ.id.split("-")[0] ?? "screen"}`.replace(/[^a-z0-9-]/g, "").slice(0, 40), title: titleCase(entity), organ: organ.id, entity, capability: `${entity}:list` };
+  const base = { id: `${entity.replaceAll("_", "-")}-${
+    organ.id.split("-")[0] ?? "screen"}`.replace(/[^a-z0-9-]/g, "").slice(0, 40), title: titleCase(entity), organ: organ.id, entity, capability: `${
+      entity}:list` };
   const write = (id: string, label: string, action: "create" | "update", reversibility?: string): NonNullable<StarterSpec["actions"]>[number] =>
     ({ id, label, kind: "write", capability: `${entity}:${action}`, idempotent: true, ...(reversibility === undefined ? {} : { reversibility }) });
   switch (organ.id) {
     case "record-table":
       return { ...base, columns: fields.slice(0, 6) };
     case "ledger-money-view": {
-      const bind = { amount: pick(/amount|total|minor|price|sum|balance/i, "amount"), status: pick(/status|state/i, "status"), date: pick(/date|_on$|_at$/, "date") };
+      const bind = { amount: pick(/amount|total|minor|price|sum|balance/i, "amount"), status: pick(/status|state/i, "status"), date: pick(/date|_on$|_at$/,
+        "date") };
       return { ...base, columns: [bind.date, bind.amount, bind.status, ...fields.filter((f) => !used.has(f))].slice(0, 6), bind };
     }
     case "entity-detail-drawer":
       return { ...base, columns: fields.slice(0, 3), sections: [{ id: "details", title: "Details", fields: fields.slice(0, 6) }] };
     case "approval-queue":
-      return { ...base, bind: { title: pick(/title|subject|name/i, "title"), reversibility: pick(/revers/i, "reversibility"), before: pick(/before|old|from/i, "before"), after: pick(/after|new/i, "after") },
+      return { ...base, bind: { title: pick(/title|subject|name/i, "title"), reversibility: pick(/revers/i, "reversibility"),
+        before: pick(/before|old|from/i, "before"), after: pick(/after|new/i, "after") },
         actions: [write("approve", "Approve", "update", "money"), write("reject", "Reject", "update")] };
     case "kpi-telemetry-strip": {
       const date = pick(/date|week|day|_on$|_at$/, "date");
@@ -97,7 +105,8 @@ export function starterSpec(organ: CatalogOrgan, entity: string, given: readonly
     }
     case "form-wizard": {
       const sections: { id: string; title: string; fields: string[] }[] = [];
-      for (let i = 0; i < Math.min(fields.length, 6); i += 2) sections.push({ id: `step-${sections.length + 1}`, title: `Step ${sections.length + 1}`, fields: fields.slice(i, i + 2) });
+      for (let i = 0; i < Math.min(fields.length, 6); i += 2) sections.push({ id: `step-${sections.length + 1}`, title: `Step ${
+        sections.length + 1}`, fields: fields.slice(i, i + 2) });
       return { ...base, sections, actions: [write("submit", "Submit", "create")] };
     }
     default: return assertNever(organ.id);
@@ -109,7 +118,8 @@ export function fitBudget(full: QueryResult, budget = TOKEN_BUDGET): Answer {
   const trim = (spec: StarterSpec, keep: number): StarterSpec => ({
     ...spec,
     ...(spec.columns === undefined ? {} : { columns: spec.columns.slice(0, keep) }),
-    ...(spec.sections === undefined ? {} : { sections: spec.sections.slice(0, keep).map((s) => ({ ...s, fields: s.fields.slice(0, Math.max(1, keep - 1)) })) }),
+    ...(spec.sections === undefined ? {} : { sections: spec.sections.slice(0, keep).map((s) => ({ ...s, fields: s.fields.slice(0, Math.max(1,
+      keep - 1)) })) }),
   });
   const { alt: _alt, ...noAlt } = full;
   const { why: _why, ...bare } = noAlt;

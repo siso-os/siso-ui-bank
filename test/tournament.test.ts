@@ -14,7 +14,8 @@ test("50 unique, compilable variants cover all five axes and eight diverse elite
   assert.equal(candidates.length, 50);
   const axes = candidates.map(({ brand: b }) => {
     compileDna(b);
-    return [b.polarity, b.radius, b.density, b.elevation, b.typeScale.ratio];
+    const rad = typeof b.radius === "string" ? b.radius : `${b.radius.control}:${b.radius.card}`;
+    return [b.polarity, rad, b.density, b.elevation, b.typeScale.ratio];
   });
   assert.equal(new Set(axes.map((x) => x.join("/"))).size, 50);
   assert.deepEqual([0, 1, 2, 3, 4].map((i) => new Set(axes.map((x) => x[i])).size), [2, 3, 4, 3, 4]);

@@ -12,7 +12,8 @@ export type SalientKind = "heading" | "cta" | "text" | "media" | "control";
 /** `lc` is |APCA Lc| of the element against its backdrop (0..108). `focus` marks the hero heading or primary CTA. */
 export type SalientElement = Rect & { id: string; kind: SalientKind; fontPx: number; lc: number; focus: boolean };
 export type FocusResult = { id: string; aboveFold: boolean; rank: number; pass: boolean };
-export type Saliency = { grid: readonly number[]; threshold: number; focus: readonly FocusResult[]; checked: number; pass: boolean; failures: readonly string[] };
+export type Saliency = { grid: readonly number[]; threshold: number; focus: readonly FocusResult[]; checked: number; pass: boolean;
+  failures: readonly string[] };
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const gapBetween = (a: Rect, b: Rect): number => {
@@ -27,7 +28,8 @@ export function importance(e: SalientElement, all: readonly SalientElement[], wi
   const contrast = clamp(Math.abs(e.lc), 0, 108) / 108;
   const size = clamp(e.fontPx / 16, 0.5, 4) ** 0.5;
   let nearest = ISOLATION_PX;
-  for (const o of all) if (o !== e && !(o.left <= e.left && o.right >= e.right && o.top <= e.top && o.bottom >= e.bottom)) nearest = Math.min(nearest, gapBetween(e, o));
+  for (const o of all) if (o !== e && !(o.left <= e.left && o.right >= e.right && o.top <= e.top && o.bottom >= e.bottom)) nearest = Math.min(nearest,
+    gapBetween(e, o));
   const isolation = 0.6 + 0.4 * (nearest / ISOLATION_PX);
   const cx = clamp(((e.left + e.right) / 2) / width, 0, 1), cy = clamp(((e.top + e.bottom) / 2) / height, 0, 1);
   const position = (1.25 - 0.5 * cy) * (1.1 - 0.2 * cx);
@@ -96,7 +98,8 @@ export function verifySaliency(elements: readonly SalientElement[], width: numbe
     const rank = 1 + peaks.filter((v) => v > own).length;
     const pass = aboveFold && own > 0 && own >= threshold;
     if (!aboveFold) failures.push(`${e.id} sits below the fold`);
-    else if (!pass) failures.push(`${e.id} ranks ${rank} of ${peaks.filter((v) => v > 0).length} for first-viewport attention; it must sit in the top quartile`);
+    else if (!pass) failures.push(`${e.id} ranks ${rank} of ${peaks.filter((v) => v > 0).length} for first-viewport attention;
+      it must sit in the top quartile`);
     return [{ id: e.id, aboveFold, rank, pass }];
   });
   return { grid, threshold, focus, checked: focus.length, pass: failures.length === 0, failures };

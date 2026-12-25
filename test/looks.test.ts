@@ -11,7 +11,8 @@ describe("UI Hub's looks as brands", () => {
     for (const id of LOOK_IDS) {
       const { colors: c, contrast } = look(id);
       assert.ok(contrast.every((x) => x.pass), id);
-      for (const [words, ground] of [[c.ink, c.canvas], [c.muted, c.raised], [c.accent, c.surface], [c["on-fill"], c.fill], [c.positive, c["positive-soft"]], [c.negative, c["negative-soft"]], [c.caution, c["caution-soft"]]] as const) {
+      for (const [words, ground] of [[c.ink, c.canvas], [c.muted, c.raised], [c.accent, c.surface], [c["on-fill"], c.fill], [c.positive,
+        c["positive-soft"]], [c.negative, c["negative-soft"]], [c.caution, c["caution-soft"]]] as const) {
         assert.ok(contrastRatio(words, ground) >= AA_TEXT, `${id}: ${words} on ${ground}`);
       }
     }
@@ -39,7 +40,8 @@ describe("UI Hub's looks as brands", () => {
 
 describe("shells", () => {
   const read = (p: string): unknown => JSON.parse(readFileSync(new URL(`../examples/clinic-portal/${p}`, import.meta.url), "utf8"));
-  const app = (brand: unknown, live = false): string => compileApp({ edg: read("edg.json"), brand, data: read("data.json"), screens: [read("screens/ops.spec.json"), read("screens/changes.spec.json")], live }).files["ops.html"] ?? "";
+  const app = (brand: unknown, live = false): string => compileApp({ edg: read("edg.json"), brand, data: read("data.json"),
+    screens: [read("screens/ops.spec.json"), read("screens/changes.spec.json")], live }).files["ops.html"] ?? "";
   it("is one word in brand.json, and changes where the menu is and nothing else", () => {
     const bare = (h: string): string => h.replace(/ data-shell="\w+"/, "").replace(/<style>[^]*?<\/style>/, "");
     const plain = app({ look: "stripe" });
@@ -48,7 +50,8 @@ describe("shells", () => {
       const page = app({ look: "stripe", shell });
       assert.match(page, new RegExp(`<html [^>]*data-shell="${shell}">`));
       assert.equal(bare(page), bare(plain), shell);
-      for (const other of SHELL_IDS) assert.equal(page.includes(`[data-shell="${other}"] .ui-`), other === shell && shell !== "sidebar", `${shell} page, ${other} styles`);
+      for (const other of SHELL_IDS) assert.equal(page.includes(
+        `[data-shell="${other}"] .ui-`), other === shell && shell !== "sidebar", `${shell} page, ${other} styles`);
     }
   });
   it("goes with a preset or a whole brand too, and is refused when there is no such shell", () => {
@@ -64,6 +67,7 @@ describe("shells", () => {
 
 describe("status words", () => {
   it("take the colour they mean, and none when they do not say", () => {
-    assert.deepEqual(["cleared", "In progress", "one_way_door", "no-show", "casting"].map(chipTone), ["positive", "caution", "negative", "negative", "muted"]);
+    assert.deepEqual(["cleared", "In progress", "one_way_door", "no-show", "casting"].map(chipTone), ["positive", "caution", "negative", "negative",
+      "muted"]);
   });
 });

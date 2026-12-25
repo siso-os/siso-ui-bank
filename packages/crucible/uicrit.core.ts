@@ -46,7 +46,8 @@ export function crowdedTargets(targets: readonly Target[]): UicFinding[] {
   const out: UicFinding[] = [];
   for (const t of targets) {
     if (t.inline === true) continue;
-    if (w(t) < MIN_TARGET_PX || h(t) < MIN_TARGET_PX) out.push({ rule: "UIC-01", id: t.id, message: `target ${px(w(t))}x${px(h(t))} is under ${MIN_TARGET_PX}px` });
+    if (w(t) < MIN_TARGET_PX || h(t) < MIN_TARGET_PX) out.push({ rule: "UIC-01", id: t.id, message: `target ${px(w(t))}x${px(h(t))} is under ${
+      MIN_TARGET_PX}px` });
   }
   const groups = new Map<string, Target[]>();
   for (const t of targets) if (t.inline !== true) groups.set(t.group, [...(groups.get(t.group) ?? []), t]);
@@ -56,7 +57,8 @@ export function crowdedTargets(targets: readonly Target[]): UicFinding[] {
         const a = members[i], b = members[j];
         if (a === undefined || b === undefined) continue;
         const gap = neighbourGap(a, b);
-        if (gap !== null && gap < MIN_GAP_PX) out.push({ rule: "UIC-01", id: a.id + "|" + b.id, message: `neighbours ${gap < 0 ? "overlap" : "sit " + px(gap) + "px apart"}; need ${MIN_GAP_PX}px` });
+        if (gap !== null && gap < MIN_GAP_PX) out.push({ rule: "UIC-01", id: a.id + "|" + b.id,
+          message: `neighbours ${gap < 0 ? "overlap" : "sit " + px(gap) + "px apart"}; need ${MIN_GAP_PX}px` });
       }
     }
   }
@@ -74,7 +76,9 @@ export function weakHierarchy(targets: readonly Target[]): UicFinding[] {
     const emphasis = Math.max(...rivals.map((t) => t.emphasis)), bulk = Math.max(...rivals.map(area));
     const weaker = primary.emphasis < emphasis;
     const tied = primary.emphasis === emphasis && area(primary) < PRIMARY_AREA_RATIO * bulk;
-    if (weaker || tied) out.push({ rule: "UIC-02", id: primary.id, message: weaker ? "primary is visually quieter than a secondary" : `primary matches secondary weight (needs ${PRIMARY_AREA_RATIO}x area or stronger fill)` });
+    if (weaker || tied) out.push({ rule: "UIC-02", id: primary.id,
+      message: weaker ? "primary is visually quieter than a secondary" :
+        `primary matches secondary weight (needs ${PRIMARY_AREA_RATIO}x area or stronger fill)` });
   }
   return out;
 }
@@ -116,7 +120,8 @@ export function orphanedRails(items: readonly RailItem[]): UicFinding[] {
         const item = members[i];
         if (item === undefined) continue;
         const drift = Math.abs((keys[i] ?? 0) - main.anchor);
-        out.push({ rule: "UIC-03", id: item.id, message: `${column ? "left edge" : "centre line"} sits ${px(drift)}px off the ${main.members.length}-item rail` });
+        out.push({ rule: "UIC-03", id: item.id, message: `${column ? "left edge" : "centre line"} sits ${px(drift)}px off the ${
+          main.members.length}-item rail` });
       }
     }
   }
@@ -130,7 +135,8 @@ export function textWalls(blocks: readonly TextBlock[]): UicFinding[] {
     const lines = Math.max(1, Math.round(h(b) / b.lineHeightPx));
     const cpl = b.chars / lines;
     if (cpl > MAX_MEASURE_CPL) out.push({ rule: "UIC-04", id: b.id, message: `measure ${px(cpl)} characters per line exceeds ${MAX_MEASURE_CPL}` });
-    else if (lines > MAX_UNBROKEN_LINES && b.breaks === 0) out.push({ rule: "UIC-04", id: b.id, message: `${lines} unbroken lines; add headings, lists or paragraph breaks` });
+    else if (lines > MAX_UNBROKEN_LINES && b.breaks === 0) out.push({ rule: "UIC-04", id: b.id, message: `${lines} unbroken lines; add headings,
+      lists or paragraph breaks` });
   }
   return out;
 }
@@ -144,7 +150,8 @@ export function auditLayout(layout: UicLayout): UicFinding[] {
 /** Narrows what came back from Runtime.evaluate; anything malformed throws instead of passing. */
 export function readLayout(value: unknown): UicLayout {
   const bad = (): never => { throw new Error("LAYOUT_INVALID"); };
-  const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? Object.fromEntries(Object.entries(v)) : bad());
+  const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null &&
+    !Array.isArray(v) ? Object.fromEntries(Object.entries(v)) : bad());
   const n = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : bad());
   const s = (v: unknown): string => (typeof v === "string" ? v : bad());
   const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : bad());
@@ -156,8 +163,10 @@ export function readLayout(value: unknown): UicLayout {
   const emphasis = (v: unknown): 0 | 1 | 2 => (v === 0 || v === 1 || v === 2 ? v : bad());
   return {
     width, height,
-    targets: list(root["targets"]).map((t): Target => { const o = obj(t); return { id: s(o["id"]), group: s(o["group"]), tier: tier(o["tier"]), emphasis: emphasis(o["emphasis"]), inline: o["inline"] === true, ...rect(o) }; }),
-    blocks: list(root["blocks"]).map((t): TextBlock => { const o = obj(t); return { id: s(o["id"]), chars: n(o["chars"]), fontPx: n(o["fontPx"]), lineHeightPx: n(o["lineHeightPx"]), breaks: n(o["breaks"]), ...rect(o) }; }),
+    targets: list(root["targets"]).map((t): Target => { const o = obj(t); return { id: s(o["id"]), group: s(o["group"]), tier: tier(o["tier"]),
+      emphasis: emphasis(o["emphasis"]), inline: o["inline"] === true, ...rect(o) }; }),
+    blocks: list(root["blocks"]).map((t): TextBlock => { const o = obj(t); return { id: s(o["id"]), chars: n(o["chars"]), fontPx: n(o["fontPx"]),
+      lineHeightPx: n(o["lineHeightPx"]), breaks: n(o["breaks"]), ...rect(o) }; }),
     rails: list(root["rails"]).map((t): RailItem => { const o = obj(t); return { id: s(o["id"]), group: s(o["group"]), ...rect(o) }; }),
   };
 }
@@ -178,7 +187,8 @@ ${CONTRAST_JS}
   const tag = (el, i) => el.tagName.toLowerCase() + "#" + i;
   const backdrop = (el) => {
     const layers = [];
-    for (let n = el; n; n = n.parentElement) { const c = parseColor(getComputedStyle(n).backgroundColor); if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) break; } }
+    for (let n = el; n; n = n.parentElement) { const c = parseColor(getComputedStyle(n).backgroundColor); if (c && c[3] > 0) { layers.push(c); if (c[3] >\
+= 1) break; } }
     let bg = [255, 255, 255, 1];
     for (let i = layers.length - 1; i >= 0; i -= 1) bg = over(layers[i], bg);
     return bg;
@@ -192,7 +202,8 @@ ${CONTRAST_JS}
     let box = el.getBoundingClientRect();
     if ((type === "checkbox" || type === "radio") && el.closest("label")) box = el.closest("label").getBoundingClientRect();
     if (box.width < 1 || box.height < 1) return;
-    const inText = el.tagName === "A" && [...(el.parentElement ? el.parentElement.childNodes : [])].some((n) => n.nodeType === 3 && n.textContent.trim() !== "");
+    const inText = el.tagName === "A" && [...(el.parentElement ? el.parentElement.childNodes : [])].some((n) => n.nodeType === 3 && n.textContent.trim() \
+!== "");
     const primary = el.matches(".ui-btn--primary, [data-primary], button[type=submit], button.primary");
     const own = parseColor(style.backgroundColor), parent = el.parentElement ? parseColor(getComputedStyle(el.parentElement).backgroundColor) : null;
     const solid = own && own[3] > 0.5 && (!parent || parent[3] < 0.5 || own[0] !== parent[0] || own[1] !== parent[1] || own[2] !== parent[2]);
@@ -201,7 +212,8 @@ ${CONTRAST_JS}
     const id = tag(el, i), group = groupOf(el);
     targets.push({ id, group, tier: primary ? "primary" : secondary ? "secondary" : "tertiary", emphasis, inline: inText, ...rectOf(box) });
     rails.push({ id, group, ...rectOf(box) });
-    salient.push({ id, kind: primary ? "cta" : "control", focus: primary && !ctaSeen, ...rectOf(box), fontPx: parseFloat(style.fontSize) || 16, lc: lcOf(el) });
+    salient.push({ id, kind: primary ? "cta" : "control", focus: primary && !ctaSeen, ...rectOf(box), fontPx: parseFloat(style.fontSize) || 16, lc: \
+lcOf(el) });
     if (primary) ctaSeen = true;
   });
   const blocks = [];
@@ -214,7 +226,8 @@ ${CONTRAST_JS}
     if (box.width < 1 || box.height < 1) return;
     const style = getComputedStyle(el), fontPx = parseFloat(style.fontSize) || 16, lh = parseFloat(style.lineHeight);
     if (own.length >= 200) {
-      blocks.push({ id: tag(el, i), chars: own.length, fontPx, lineHeightPx: Number.isFinite(lh) ? lh : fontPx * 1.2, breaks: el.querySelectorAll("p,h1,h2,h3,h4,ul,ol,li,br,hr,table").length, ...rectOf(box) });
+      blocks.push({ id: tag(el, i), chars: own.length, fontPx, lineHeightPx: Number.isFinite(lh) ? lh : fontPx * 1.2, breaks: el.querySelectorAll("p,h1,\
+h2,h3,h4,ul,ol,li,br,hr,table").length, ...rectOf(box) });
     }
     if (own.length > 0 && own.length <= 40 && el.children.length === 0) {
       rails.push({ id: tag(el, i), group: groupOf(el), ...rectOf(box) });
@@ -228,7 +241,8 @@ ${CONTRAST_JS}
     const hero = el.tagName === "H1" && first;
     if (hero) first = false;
     if (el.tagName === "H1" && !hero) continue;
-    salient.push({ id: el.tagName.toLowerCase() + "@" + Math.round(box.top), kind: media ? "media" : heading ? "heading" : "text", focus: hero, ...rectOf(box), fontPx: parseFloat(style.fontSize) || 16, lc: media ? 60 : lcOf(el) });
+    salient.push({ id: el.tagName.toLowerCase() + "@" + Math.round(box.top), kind: media ? "media" : heading ? "heading" : "text", focus: hero, \
+...rectOf(box), fontPx: parseFloat(style.fontSize) || 16, lc: media ? 60 : lcOf(el) });
   }
   return { width: vw, height: vh, targets, blocks, rails, salient };
 })()`;

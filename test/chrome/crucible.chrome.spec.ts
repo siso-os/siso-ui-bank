@@ -14,13 +14,16 @@ const FIXTURES = fileURLToPath(new URL("../../packages/crucible/fixtures/", impo
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 let OUT = "";
 
-test("REAL CHROME: clean fixture PASSES at 390/768/1440 x light/dark; planted broken fixture FAILS on every planted defect", { timeout: 180_000 }, async (t) => {
+test("REAL CHROME: clean fixture PASSES at 390/768/1440 x light/dark; planted broken fixture FAILS on every planted defect", { timeout: 180_000 },
+  async (t) => {
   OUT = await mkdtemp(join(tmpdir(), "crucible-controls-"));
   const { receipt, receiptPath, runs } = await runCrucible(FIXTURES, OUT);
   t.diagnostic(`browser ${receipt.browser}`);
   for (const run of runs) {
     const m = run.metrics;
-    t.diagnostic(`${run.pass ? "PASS" : "FAIL"} ${run.page}@${run.viewport}/${run.theme ?? "light"} overflow=${m.horizontalOverflowPx} brokenImg=${m.brokenImages ?? 0} console=${m.consoleErrors} page=${m.pageErrors} clipped=${m.clippedInteractiveCount} aria=${m.ariaMissingLabels} contrast=${m.contrastFailures} tab=${m.keyboardReachableCount}/${m.interactiveCount} render=${m.renderMs}ms`);
+    t.diagnostic(`${run.pass ? "PASS" : "FAIL"} ${run.page}@${run.viewport}/${run.theme ?? "light"} overflow=${m.horizontalOverflowPx} brokenImg=${
+      m.brokenImages ?? 0} console=${m.consoleErrors} page=${m.pageErrors} clipped=${m.clippedInteractiveCount} aria=${m.ariaMissingLabels} contrast=${
+        m.contrastFailures} tab=${m.keyboardReachableCount}/${m.interactiveCount} render=${m.renderMs}ms`);
   }
   assert.match(receipt.browser, /Chrome|Chromium/);
   assert.deepEqual(receipt.viewports, ["390x844", "768x1024", "1440x900"]);
@@ -80,24 +83,31 @@ test("REAL CHROME: clean fixture PASSES at 390/768/1440 x light/dark; planted br
   await rm(OUT, { recursive: true, force: true });
 });
 
-test("REAL CHROME: teeth — a single planted defect (incl. tablet overflow, dark theme, brokenImages) fails on exactly that axis", { timeout: 180_000 }, async () => {
+test("REAL CHROME: teeth — a single planted defect (incl. tablet overflow, dark theme, brokenImages) fails on exactly that axis", { timeout: 180_000 },
+  async () => {
   const dir = await mkdtemp(join(tmpdir(), "crucible-teeth-"));
   const out = join(dir, ".out");
   const VALID_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-  const page = (body: string, script = "", extraStyle = "") => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>t</title><style>body{margin:0;font:16px system-ui;color:#111;background:#fff}${extraStyle}</style></head><body><main><button>Go</button>${body}</main>${script}</body></html>`;
+  const page = (body: string, script = "", extraStyle = "") =>
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>t</title>` +
+      `<style>body{margin:0;font:16px system-ui;color:#111;background:#fff}${extraStyle}</style></head><body><main><button>Go</button>${body}</main>${
+        script}</body></html>`;
   try {
     await writeFile(join(dir, "overflow-only.html"), page(`<div style="width:800px;height:10px"></div>`));
     await writeFile(join(dir, "console-only.html"), page("", `<script>console.error("only this")</script>`));
     await writeFile(join(dir, "zero-size-only.html"), page(`<button style="width:0;height:0;padding:0;border:0;overflow:hidden">x</button>`));
-    await writeFile(join(dir, "broken-image-only.html"), page(`<img src="${VALID_PNG}" alt="Ok" width="8" height="8"><img src="data:image/png;base64,AAAA" alt="Broken" width="8" height="8">`));
+    await writeFile(join(dir, "broken-image-only.html"), page(`<img src="${VALID_PNG}" alt="Ok" width="8" height="8"><img src="data:image/png;base64,
+      AAAA" alt="Broken" width="8" height="8">`));
     await writeFile(join(dir, "valid-image-clean.html"), page(`<img src="${VALID_PNG}" alt="Ok" width="8" height="8">`));
-    await writeFile(join(dir, "dark-contrast-only.html"), page(`<p>Status text</p>`, "", `@media (prefers-color-scheme: dark){body{background:#18181b;color:#27272a}}`));
+    await writeFile(join(dir, "dark-contrast-only.html"), page(`<p>Status text</p>`, "",
+      `@media (prefers-color-scheme: dark){body{background:#18181b;color:#27272a}}`));
     const { runs } = await runCrucible(dir, out);
     const axes = (name: string, viewport: "390" | "768" | "1440", theme: "light" | "dark" = "light") =>
       runs.find((r) => r.page === name && r.viewport === viewport && r.theme === theme)?.failures.map((f) => f.split(":")[0]);
     assert.deepEqual(axes("overflow-only.html", "390"), ["horizontalOverflowPx"]);
     assert.deepEqual(axes("overflow-only.html", "768"), ["horizontalOverflowPx"], "800px overflows 768px tablet");
-    assert.equal(runs.find((r) => r.page === "overflow-only.html" && r.viewport === "1440" && r.theme === "light")?.pass, true, "800px fits 1440px desktop");
+    assert.equal(runs.find((r) => r.page === "overflow-only.html" && r.viewport === "1440" && r.theme === "light")?.pass, true,
+      "800px fits 1440px desktop");
     assert.deepEqual(axes("console-only.html", "390"), ["consoleErrors"]);
     assert.deepEqual(axes("zero-size-only.html", "390"), ["clippedInteractiveCount"]);
     assert.deepEqual(axes("broken-image-only.html", "390"), ["brokenImages"]);
@@ -106,7 +116,8 @@ test("REAL CHROME: teeth — a single planted defect (incl. tablet overflow, dar
       assert.equal(run.pass, true, `valid-image-clean@${run.viewport}/${run.theme}: ${run.failures.join("; ")}`);
       assert.equal(run.metrics.brokenImages, 0);
     }
-    assert.equal(runs.find((r) => r.page === "dark-contrast-only.html" && r.viewport === "768" && r.theme === "light")?.pass, true, "light theme passes contrast");
+    assert.equal(runs.find((r) => r.page === "dark-contrast-only.html" && r.viewport === "768" && r.theme === "light")?.pass, true,
+      "light theme passes contrast");
     const darkFail = axes("dark-contrast-only.html", "768", "dark") ?? [];
     assert.ok(darkFail.includes("contrastFailures"), `dark theme catches contrast failure: ${JSON.stringify(darkFail)}`);
   } finally {

@@ -81,6 +81,9 @@ describe("form-wizard: submit, drafts", () => {
     const s = run(s0, ...FILLED, input("email", "broken"), { type: "submit", scope: "signup" });
     assert.equal(s.submitted, null);
     assert.equal(s.index, 0);
+    const s1 = run(s0, ...FILLED, input("seats", "not-an-int"), { type: "submit", scope: "signup" });
+    assert.equal(s1.submitted, null);
+    assert.equal(s1.index, 1);
   });
   it("drafts round-trip as stable JSON; junk and unknown fields are dropped", () => {
     const mid = run(s0, ...FILLED.slice(0, 5));
@@ -89,7 +92,8 @@ describe("form-wizard: submit, drafts", () => {
     const back = restoreDraft(STEPS, json);
     assert.deepEqual(back.drafts, mid.drafts);
     assert.equal(back.index, 1);
-    assert.deepEqual(restoreDraft(STEPS, '{"drafts":{"evil":"x","name":5,"email":"user@example.com"},"step":9,"reached":0}').drafts, { email: "user@example.com" });
+    assert.deepEqual(restoreDraft(STEPS, '{"drafts":{"evil":"x","name":5,"email":"user@example.com"},"step":9,"reached":0}').drafts, {
+      email: "user@example.com" });
     assert.equal(restoreDraft(STEPS, "{not json").index, 0);
     assert.throws(() => createWizard([]), /at least one step/);
   });
@@ -97,7 +101,8 @@ describe("form-wizard: submit, drafts", () => {
 
 describe("form-wizard: HTML", () => {
   it("renders progress with aria-current, typed inputs and gated submit", () => {
-    const html = renderWizard(organInput({ screenId: "signup", sections: STEPS, actions: [write("submit", "signup:create")], grants: new Set([cap("signup:create")]) }));
+    const html = renderWizard(organInput({ screenId: "signup", sections: STEPS, actions: [write("submit", "signup:create")],
+      grants: new Set([cap("signup:create")]) }));
     assert.match(html, /data-step-ind="0" aria-current="step"/);
     assert.match(html, /data-step="1"[^>]*hidden/);
     assert.match(html, /type="email"/);

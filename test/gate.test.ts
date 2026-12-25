@@ -189,7 +189,8 @@ test("PROOF A teeth: the exemption comes from the seal, not the path; one hand-e
   const path = ".out/examples/agency-ops/Engagements.tsx";
   assert.deepEqual(scanSource(path, engagements).findings, []);
   const unsealed = engagements.slice(engagements.indexOf("\n") + 1);
-  assert.deepEqual([...new Set(scanSource(path, unsealed).findings.map((f) => f.rule))], ["UIB-01"], "the same markup without its seal is a hand-written table");
+  assert.deepEqual([...new Set(scanSource(path, unsealed).findings.map((f) => f.rule))], ["UIB-01"],
+    "the same markup without its seal is a hand-written table");
   const edited = engagements.replace("Export CSV", "Export CSV!");
   assert.notEqual(edited, engagements);
   const tampered = scanSource(path, edited).findings;
@@ -198,5 +199,6 @@ test("PROOF A teeth: the exemption comes from the seal, not the path; one hand-e
   assert.ok(tampered.some((f) => f.rule === "UIB-01"), "a broken seal exempts nothing");
   const patrons = loadExample("atelier-os").files["Patrons.tsx"] ?? "";
   const hex = patrons.replace("export function Patrons", "const BRAND = \"#ff0000\";\nexport function Patrons");
-  assert.ok(scanSource(".out/examples/atelier-os/Patrons.tsx", hex).findings.some((f) => f.rule === "UIB-07"), "edits are caught even when they add other violations");
+  assert.ok(scanSource(".out/examples/atelier-os/Patrons.tsx", hex).findings.some((f) => f.rule === "UIB-07"),
+    "edits are caught even when they add other violations");
 });

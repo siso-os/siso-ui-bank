@@ -46,11 +46,13 @@ export function computeKpis(rows: readonly Row[], metrics: readonly MetricInput[
     const previous = series.length >= 2 ? (series.at(-2) ?? null) : null;
     const delta = measured !== null && previous !== null ? measured - previous : null;
     const deltaBp = measured !== null && previous !== null ? deltaBasisPoints(previous, measured) : null;
-    const floorStatus = m.floor === null || measured === null ? "none" : (m.better === "higher" ? measured >= m.floor : measured <= m.floor) ? "meets" : "breach";
+    const floorStatus = m.floor === null || measured === null ? "none" : (m.better === "higher" ? measured >= m.floor : measured <= m.floor) ? "meets" :
+      "breach";
     const good = delta === null || delta === 0n ? null : (delta > 0n) === (m.better === "higher");
     const trend = good === null ? "flat" : good ? "improving" : "worsening";
     const anomaly = floorStatus === "breach" || (deltaBp !== null && m.alertBp > 0n && abs(deltaBp) >= m.alertBp);
-    return { key: m.field.key, label: m.label, field: m.field, series, rows: told.map((t) => t.row), measured, previous, delta, deltaBp, better: m.better, floor: m.floor, floorStatus, trend, anomaly };
+    return { key: m.field.key, label: m.label, field: m.field, series, rows: told.map((t) => t.row), measured, previous, delta, deltaBp, better: m.better,
+      floor: m.floor, floorStatus, trend, anomaly };
   });
 }
 
@@ -129,10 +131,12 @@ export function chart(series: readonly bigint[], floor: bigint | null, width = 1
     const q = at[i - 1];
     if (q === undefined) { line = `M${one(p.x)} ${one(p.y)}`; continue; }
     const third = (p.x - q.x) / 3;
-    line += ` C${one(q.x + third)} ${one(q.y + third * (slope[i - 1] ?? 0))} ${one(p.x - third)} ${one(p.y - third * (slope[i] ?? 0))} ${one(p.x)} ${one(p.y)}`;
+    line += ` C${one(q.x + third)} ${one(q.y + third * (slope[i - 1] ?? 0))} ${one(p.x - third)} ${one(p.y - third * (slope[i] ?? 0))} ${one(p.x)} ${
+      one(p.y)}`;
   }
   const start = at[0], end = at.at(-1);
-  return { width, height, line, area: start === undefined || end === undefined ? "" : `${line} L${one(end.x)} ${height} L${one(start.x)} ${height} Z`, points, ticks, floorY: floor === null ? null : y(floor) };
+  return { width, height, line, area: start === undefined || end === undefined ? "" : `${line} L${one(end.x)} ${height} L${one(start.x)} ${
+    height} Z`, points, ticks, floorY: floor === null ? null : y(floor) };
 }
 
 /** Which periods get a name under the chart: the first, the last, and up to three between, evenly spaced when they can be. */

@@ -28,7 +28,8 @@ export const CHROME_FLAGS = [
   "--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-domain-reliability",
   "--disable-client-side-phishing-detection", "--disable-default-apps", "--disable-extensions", "--metrics-recording-only",
   "--no-pings", "--disable-breakpad", "--disable-crash-reporter", "--disable-field-trial-config",
-  "--disable-features=Translate,OptimizationHints,MediaRouter,AutofillServerCommunication,CertificateTransparencyComponentUpdater,InterestFeedContentSuggestions",
+  "--disable-features=Translate,OptimizationHints,MediaRouter,AutofillServerCommunication,CertificateTransparencyComponentUpdater," +
+    "InterestFeedContentSuggestions",
   "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=<-loopback>;127.0.0.1;localhost",
   "--hide-scrollbars", "--force-color-profile=srgb", "--font-render-hinting=none", "--disable-gpu", "--mute-audio",
   "--password-store=basic", "--use-mock-keychain",
@@ -41,7 +42,7 @@ function readMessage(raw: Record<string, unknown>): Incoming {
   return {
     ...(typeof id === "number" ? { id } : {}),
     result,
-    ...(isRecord(error) ? { error: { message: String(error["message"] ?? "error") } } : {}),
+    ...(isRecord(error) ? { error: { message: typeof error["message"] === "string" ? error["message"] : "error" } } : {}),
     ...(typeof method === "string" ? { method } : {}),
     ...(isRecord(params) ? { params } : {}),
     ...(typeof sessionId === "string" ? { sessionId } : {}),

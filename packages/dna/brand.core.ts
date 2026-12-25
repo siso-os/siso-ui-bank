@@ -1,7 +1,8 @@
 // Brand DNA: a compact spec (brand.json) compiled into a full, contrast-proven design system.
 // Every derived value is computed with integer or fixed-precision math, so the output is byte-stable.
 import { isRecord, isSlug, isSafeLabel } from "../contract/index.ts";
-import { AA_LARGE_OR_UI, AA_TEXT, ContrastViolationError, DnaError, assertContrast, bestOn, check, contrastRatio, apcaContrast, mix, mixOklch, parseHex, toOklch, fromOklch } from "./contrast.core.ts";
+import { AA_LARGE_OR_UI, AA_TEXT, ContrastViolationError, DnaError, assertContrast, bestOn, check, contrastRatio, apcaContrast, mix, mixOklch, parseHex,
+  toOklch, fromOklch } from "./contrast.core.ts";
 import type { ContrastCheck, Hex } from "./contrast.core.ts";
 
 export const POLARITIES = ["light", "dark"] as const;
@@ -48,7 +49,8 @@ export interface BrandDnaSpec {
   readonly name: string;
   readonly polarity: Polarity;
   readonly seeds: BrandSeeds;
-  readonly typography: { readonly display: string; readonly body: string; readonly mono: string; readonly displayWeight: number; readonly tracking: Tracking; readonly labelCase: "none" | "upper" };
+  readonly typography: { readonly display: string; readonly body: string; readonly mono: string; readonly displayWeight: number;
+    readonly tracking: Tracking; readonly labelCase: "none" | "upper" };
   readonly typeScale: { readonly basePx: number; readonly ratio: ScaleRatio };
   readonly density: Density;
   readonly radius: RadiusPhysics | RadiusPx;
@@ -68,7 +70,8 @@ export interface DesignDna {
   readonly name: string;
   readonly polarity: Polarity;
   readonly colors: Readonly<Record<ColorToken, Hex>>;
-  readonly fonts: { readonly display: string; readonly body: string; readonly mono: string; readonly displayWeight: number; readonly tracking: string; readonly labelCase: "none" | "uppercase" };
+  readonly fonts: { readonly display: string; readonly body: string; readonly mono: string; readonly displayWeight: number; readonly tracking: string;
+    readonly labelCase: "none" | "uppercase" };
   /** Type steps -1..5 as rem strings. */
   readonly type: readonly string[];
   readonly space: readonly string[];
@@ -102,7 +105,8 @@ const readIntIn = (v: unknown, lo: number, hi: number, path: string): number => 
 
 const OWN = ["surface", "raised", "line", "fill"] as const;
 const readRadius = (v: unknown): RadiusPhysics | RadiusPx =>
-  isRecord(v) ? { control: readIntIn(v["control"], 0, 999, "brand.radius.control"), card: readIntIn(v["card"], 0, 999, "brand.radius.card") } : readEnum(v, RADII, "brand.radius");
+  isRecord(v) ? { control: readIntIn(v["control"], 0, 999, "brand.radius.control"), card: readIntIn(v["card"], 0, 999, "brand.radius.card") } : readEnum(v,
+    RADII, "brand.radius");
 
 /** Validates untrusted brand.json into a BrandDnaSpec. Unknown values fail closed. */
 export function parseBrandDna(v: unknown): BrandDnaSpec {
@@ -135,7 +139,8 @@ export function parseBrandDna(v: unknown): BrandDnaSpec {
       tracking: readEnum(typo["tracking"], TRACKINGS, "brand.typography.tracking"),
       labelCase: readEnum(typo["labelCase"], ["none", "upper"] as const, "brand.typography.labelCase"),
     },
-    typeScale: { basePx: readIntIn(scale["basePx"], 12, 20, "brand.typeScale.basePx"), ratio: readEnum(scale["ratio"], SCALE_RATIOS, "brand.typeScale.ratio") },
+    typeScale: { basePx: readIntIn(scale["basePx"], 12, 20, "brand.typeScale.basePx"), ratio: readEnum(scale["ratio"], SCALE_RATIOS,
+      "brand.typeScale.ratio") },
     density: readEnum(v["density"], DENSITIES, "brand.density"),
     radius: readRadius(v["radius"]),
     border: readEnum(v["border"], BORDERS, "brand.border"),
@@ -284,7 +289,8 @@ export function compileDna(spec: BrandDnaSpec): DesignDna {
     ? { card: "none", overlay: `0 0 0 1px rgb(${shadowRgb} / 18%)` }
     : spec.elevation === "soft"
       ? { card: `0 1px 2px rgb(${shadowRgb} / 8%), 0 2px 8px rgb(${shadowRgb} / 6%)`, overlay: `0 12px 32px rgb(${shadowRgb} / 18%)` }
-      : { card: `0 2px 4px rgb(${shadowRgb} / ${dark ? 40 : 10}%), 0 12px 28px rgb(${shadowRgb} / ${dark ? 45 : 14}%)`, overlay: `0 24px 64px rgb(${shadowRgb} / ${dark ? 60 : 28}%)` };
+      : { card: `0 2px 4px rgb(${shadowRgb} / ${dark ? 40 : 10}%), 0 12px 28px rgb(${shadowRgb} / ${dark ? 45 : 14}%)`, overlay: `0 24px 64px rgb(${
+        shadowRgb} / ${dark ? 60 : 28}%)` };
 
   return {
     id: spec.id,
@@ -293,7 +299,8 @@ export function compileDna(spec: BrandDnaSpec): DesignDna {
     colors: {
       canvas: s.canvas, surface, raised, ink: s.ink, muted, line, "line-strong": lineStrong, accent: s.accent,
       "on-accent": onAccent, "accent-soft": accentSoft, fill, "on-fill": onFill,
-      positive: s.positive, negative: s.negative, caution: s.caution, "positive-soft": chips.positive.tint, "negative-soft": chips.negative.tint, "caution-soft": chips.caution.tint, focus: s.focus, scrim,
+      positive: s.positive, negative: s.negative, caution: s.caution, "positive-soft": chips.positive.tint, "negative-soft": chips.negative.tint,
+        "caution-soft": chips.caution.tint, focus: s.focus, scrim,
     },
     fonts: {
       display: spec.typography.display, body: spec.typography.body, mono: spec.typography.mono,

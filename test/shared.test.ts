@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { test } from "node:test";
 import { hmacSha256Hex, sha256Hex } from "../packages/contract/index.ts";
-import { canonicalJson, checkGapInput, looksSecret, makeGapReceipt, parseGapReceipt, readModuleSeal, sealOf, stampModule, verifySeal } from "../packages/shared/index.ts";
+import { canonicalJson, checkGapInput, looksSecret, makeGapReceipt, parseGapReceipt, readModuleSeal, sealOf, stampModule,
+  verifySeal } from "../packages/shared/index.ts";
 
 test("sha256: NIST FIPS 180-4 vectors", () => {
   assert.equal(sha256Hex(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");

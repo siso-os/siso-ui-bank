@@ -6,7 +6,8 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { ESCAPE_CEILING_BP, MODULES_SCHEMA, MODULES_SCHEMA_V2, checkGenome, classify, lockGenome, parseBlockRef, parseModules } from "../packages/genome/index.ts";
+import { ESCAPE_CEILING_BP, MODULES_SCHEMA, MODULES_SCHEMA_V2, checkGenome, classify, lockGenome, parseBlockRef,
+  parseModules } from "../packages/genome/index.ts";
 import type { GenomeFiles, GenomeIssueCode } from "../packages/genome/index.ts";
 import { exampleDirs, readGenome } from "../bin/genome.ts";
 
@@ -76,7 +77,8 @@ describe("85/15 escape-hatch ceiling", () => {
   it("a screen claiming bank-screen over the ceiling is rejected and honestly classified hybrid", () => {
     const g = editJson(agency(), "modules.json", (m) => {
       const screens = m["screens"];
-      if (typeof screens === "object" && screens !== null) m["screens"] = { ...screens, engagements: { claim: "bank-screen", escapeSlotLoc: 200, estimatedRawLoc: 640 } };
+      if (typeof screens === "object" && screens !== null) m["screens"] = { ...screens, engagements: { claim: "bank-screen", escapeSlotLoc: 200,
+        estimatedRawLoc: 640 } };
     });
     const r = checkGenome(g);
     assert.equal(r.ok, false);
@@ -87,12 +89,14 @@ describe("85/15 escape-hatch ceiling", () => {
   it("the same screen claimed honestly as hybrid passes; escape LOC without declared escapeSlots does not", () => {
     const honest = editJson(agency(), "modules.json", (m) => {
       const screens = m["screens"];
-      if (typeof screens === "object" && screens !== null) m["screens"] = { ...screens, engagements: { claim: "hybrid", escapeSlotLoc: 200, estimatedRawLoc: 640 } };
+      if (typeof screens === "object" && screens !== null) m["screens"] = { ...screens, engagements: { claim: "hybrid", escapeSlotLoc: 200,
+        estimatedRawLoc: 640 } };
     });
     assert.equal(checkGenome(honest).ok, true);
     const phantom = editJson(agency(), "modules.json", (m) => {
       const screens = m["screens"];
-      if (typeof screens === "object" && screens !== null) m["screens"] = { ...screens, ledger: { claim: "bank-screen", escapeSlotLoc: 10, estimatedRawLoc: 520 } };
+      if (typeof screens === "object" && screens !== null) m["screens"] = { ...screens, ledger: { claim: "bank-screen", escapeSlotLoc: 10,
+        estimatedRawLoc: 520 } };
     });
     assert.deepEqual(codes(phantom), ["escape-mismatch"]);
   });
@@ -112,12 +116,16 @@ describe("modules.json: twin | live", () => {
   });
   it("bad modes, unassigned, doubly-assigned and unknown screens, missing claims and unknown keys are reported", () => {
     assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["mode"] = "demo"; })), ["bad-modules"]);
-    assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["modules"] = [{ id: "a", screens: ["engagements", "approvals", "ledger"], source: "/api/a" }]; })), ["unassigned-screen"]);
-    assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["modules"] = [{ id: "a", screens: ["engagements", "approvals", "ledger", "pulse", "pulse"], source: "/api/a" }]; })), ["bad-modules"]);
-    assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["modules"] = [{ id: "a", screens: ["engagements", "approvals", "ledger", "pulse", "ghost"], source: "/api/a" }]; })), ["unknown-screen"]);
+    assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["modules"] = [{ id: "a", screens: ["engagements", "approvals", "ledger"],
+      source: "/api/a" }]; })), ["unassigned-screen"]);
+    assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["modules"] = [{ id: "a", screens: ["engagements", "approvals", "ledger", "pulse",
+      "pulse"], source: "/api/a" }]; })), ["bad-modules"]);
+    assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["modules"] = [{ id: "a", screens: ["engagements", "approvals", "ledger", "pulse",
+      "ghost"], source: "/api/a" }]; })), ["unknown-screen"]);
     assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["screens"] = {}; })), ["bad-modules"]);
     assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["theme"] = "x"; })), ["bad-modules"]);
-    assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["modules"] = [{ id: "a", screens: ["engagements", "approvals", "ledger", "pulse"], source: "https://evil.example/api" }]; })), ["bad-modules"]);
+    assert.deepEqual(codes(editJson(agency(), "modules.json", (m) => { m["modules"] = [{ id: "a", screens: ["engagements", "approvals", "ledger", "pulse"],
+      source: "https://evil.example/api" }]; })), ["bad-modules"]);
   });
 });
 
@@ -126,10 +134,12 @@ describe("genome: the real compiler is the judge of every screen", () => {
     const g = agency();
     const badSpec = relock({ ...g, "screens/ledger.spec.json": (g["screens/ledger.spec.json"] ?? "").replace('"amount": "amount"', '"amount": "memo"') });
     assert.ok(checkGenome(badSpec).issues.some((i) => i.code === "compile" && i.path === "screen.bind.amount"));
-    const floatMoney = relock({ ...g, "edg.json": (g["edg.json"] ?? "").replace('"retainer":     "bigint minor_money', '"retainer":     "float minor_money') });
+    const floatMoney = relock({ ...g, "edg.json": (g["edg.json"] ?? "").replace('"retainer":     "bigint minor_money',
+      '"retainer":     "float minor_money') });
     assert.ok(checkGenome(floatMoney).issues.some((i) => i.code === "compile" && i.message.startsWith("[float-money]")));
     assert.deepEqual(codes(relock({ ...g, "edg.json": "{ nope" })), ["bad-json"]);
-    const { ["screens/pulse.spec.json"]: _p, ["screens/ledger.spec.json"]: _l, ["screens/approvals.spec.json"]: _a, ["screens/engagements.spec.json"]: _e, ...noScreens } = g;
+    const { ["screens/pulse.spec.json"]: _p, ["screens/ledger.spec.json"]: _l, ["screens/approvals.spec.json"]: _a, ["screens/engagements.spec.json"]: _e,
+      ...noScreens } = g;
     assert.ok(codes(relock(noScreens)).includes("missing-file"));
   });
 });
@@ -366,37 +376,57 @@ describe("siso.modules/2: store block pins and backward compatibility", () => {
   it("strictly rejects malformed siso.modules/2 block pins with clear error messages", () => {
     const cases: readonly [string, unknown, RegExp][] = [
       ["non-object root", [], /expected an object/],
-      ["unknown schema version", { $schema: "siso.modules/3", mode: "twin", modules: [{ id: "a", block: "ledger@0.1.0" }] }, /must be "siso\.modules\/1" or "siso\.modules\/2"/],
-      ["both $schema and schema", { $schema: MODULES_SCHEMA_V2, schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "a", block: "ledger@0.1.0" }] }, /either \$schema or schema/],
-      ["unknown root key", { schema: MODULES_SCHEMA_V2, mode: "twin", storeBlocks: [], modules: [{ id: "a", block: "ledger@0.1.0" }] }, /unknown key "storeBlocks"/],
+      ["unknown schema version", { $schema: "siso.modules/3", mode: "twin", modules: [{ id: "a", block: "ledger@0.1.0" }] },
+        /must be "siso\.modules\/1" or "siso\.modules\/2"/],
+      ["both $schema and schema", { $schema: MODULES_SCHEMA_V2, schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "a", block: "ledger@0.1.0" }] },
+        /either \$schema or schema/],
+      ["unknown root key", { schema: MODULES_SCHEMA_V2, mode: "twin", storeBlocks: [], modules: [{ id: "a", block: "ledger@0.1.0" }] },
+        /unknown key "storeBlocks"/],
       ["missing id", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ block: "ledger@0.1.0" }] }, /module id must be a slug/],
       ["empty id", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "", block: "ledger@0.1.0" }] }, /module id must be a slug/],
-      ["duplicate id", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0" }, { id: "ledger", block: "commerce@0.1.0" }] }, /duplicate module "ledger"/],
+      ["duplicate id", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0" }, { id: "ledger",
+        block: "commerce@0.1.0" }] }, /duplicate module "ledger"/],
       ["missing block and screens", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "empty" }] }, /screen ids or a block pin/],
       ["empty block string", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "" }] }, /<block-id>@<major>\.<minor>\.<patch>/],
-      ["block missing version", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger" }] }, /<block-id>@<major>\.<minor>\.<patch>/],
-      ["block bad semver", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@v0.1" }] }, /<block-id>@<major>\.<minor>\.<patch>/],
+      ["block missing version", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger" }] },
+        /<block-id>@<major>\.<minor>\.<patch>/],
+      ["block bad semver", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@v0.1" }] },
+        /<block-id>@<major>\.<minor>\.<patch>/],
       ["invalid mode", { schema: MODULES_SCHEMA_V2, modules: [{ id: "ledger", block: "ledger@0.1.0", mode: "demo" }] }, /mode must be twin\|live/],
       ["missing both root and module mode", { schema: MODULES_SCHEMA_V2, modules: [{ id: "ledger", block: "ledger@0.1.0" }] }, /mode must be twin\|live/],
-      ["invalid tier", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", tier: "adaptor" }] }, /tier must be native\|adapter\|strangle/],
-      ["invalid placement", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", placement: "agency-cloud" }] }, /placement must be/],
-      ["invalid entry schema", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ schema: MODULES_SCHEMA, id: "ledger", block: "ledger@0.1.0" }] }, /must be "siso\.modules\/2"/],
-      ["empty capabilities", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", capabilities: [] }] }, /non-empty array/],
-      ["malformed capability", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", capabilities: ["ledger:read"] }] }, /noun\.verb/],
-      ["duplicate capability", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", capabilities: ["ledger.read", "ledger.read"] }] }, /duplicate capability/],
-      ["non-boolean touchesMoney", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", touchesMoney: "yes" }] }, /touchesMoney must be a boolean/],
-      ["non-boolean exitDrillCompliant", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", exitDrillCompliant: 1 }] }, /exitDrillCompliant must be a boolean/],
-      ["block metadata without block", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "a", screens: ["ledger"], tier: "native" }], screens: { ledger: { claim: "bank-screen", escapeSlotLoc: 0, estimatedRawLoc: 500 } } }, /only allowed when "block" is pinned/],
-      ["unknown key on module", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", version: "0.1.0" }] }, /unknown key "version"/],
-      ["unsafe label", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", label: "<script>alert(1)</script>", block: "ledger@0.1.0" }] }, /safe plain text/],
-      ["missing top-level screens when module declares screens", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "a", screens: ["ledger"], block: "ledger@0.1.0" }] }, /<screenId>/],
-      ["empty screens array on block module", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "a", screens: [], block: "ledger@0.1.0" }] }, /non-empty array of screen ids/],
+      ["invalid tier", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", tier: "adaptor" }] },
+        /tier must be native\|adapter\|strangle/],
+      ["invalid placement", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", placement: "agency-cloud" }] },
+        /placement must be/],
+      ["invalid entry schema", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ schema: MODULES_SCHEMA, id: "ledger", block: "ledger@0.1.0" }] },
+        /must be "siso\.modules\/2"/],
+      ["empty capabilities", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", capabilities: [] }] },
+        /non-empty array/],
+      ["malformed capability", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0",
+        capabilities: ["ledger:read"] }] }, /noun\.verb/],
+      ["duplicate capability", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", capabilities: ["ledger.read",
+        "ledger.read"] }] }, /duplicate capability/],
+      ["non-boolean touchesMoney", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", touchesMoney: "yes" }] },
+        /touchesMoney must be a boolean/],
+      ["non-boolean exitDrillCompliant", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0",
+        exitDrillCompliant: 1 }] }, /exitDrillCompliant must be a boolean/],
+      ["block metadata without block", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "a", screens: ["ledger"], tier: "native" }], screens: {
+        ledger: { claim: "bank-screen", escapeSlotLoc: 0, estimatedRawLoc: 500 } } }, /only allowed when "block" is pinned/],
+      ["unknown key on module", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", block: "ledger@0.1.0", version: "0.1.0" }] },
+        /unknown key "version"/],
+      ["unsafe label", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "ledger", label: "<script>alert(1)</script>", block: "ledger@0.1.0" }] },
+        /safe plain text/],
+      ["missing top-level screens when module declares screens", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "a", screens: ["ledger"],
+        block: "ledger@0.1.0" }] }, /<screenId>/],
+      ["empty screens array on block module", { schema: MODULES_SCHEMA_V2, mode: "twin", modules: [{ id: "a", screens: [], block: "ledger@0.1.0" }] },
+        /non-empty array of screen ids/],
     ];
     for (const [name, doc, pattern] of cases) {
       const parsed = parseModules(doc);
       assert.ok(parsed.issues.length > 0, `${name} must fail`);
       assert.ok(parsed.issues.every((i) => i.code === "bad-modules"), `${name}: unexpected code ${parsed.issues.map((i) => i.code).join(",")}`);
-      assert.ok(parsed.issues.some((i) => pattern.test(i.message)), `${name}: expected ${String(pattern)} in ${parsed.issues.map((i) => i.message).join(" | ")}`);
+      assert.ok(parsed.issues.some((i) => pattern.test(i.message)), `${name}: expected ${String(pattern)} in ${parsed.issues.map((i) =>
+        i.message).join(" | ")}`);
     }
   });
 });

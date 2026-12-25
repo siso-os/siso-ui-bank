@@ -15,7 +15,8 @@ import { compileScreenToHtml, compileScreenToReact, parseEdg } from "../packages
 import { preset } from "../packages/dna/index.ts";
 import { ORGANS, ORGAN_IDS } from "../packages/organs/index.ts";
 import { parseGapLog } from "../packages/shared/index.ts";
-import { RPC, TOKEN_BUDGET, TOOLS, approxTokens, buildCatalog, fitBudget, handleMessage, queryBank, specTemplate, validateSpec } from "../packages/mcp/index.ts";
+import { RPC, TOKEN_BUDGET, TOOLS, approxTokens, buildCatalog, fitBudget, handleMessage, queryBank, specTemplate,
+  validateSpec } from "../packages/mcp/index.ts";
 import type { CatalogOrgan, Deps, StarterSpec } from "../packages/mcp/index.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -25,7 +26,8 @@ const CATALOG: readonly CatalogOrgan[] = buildCatalog();
 
 function memoryDeps(): Deps & { log: string[] } {
   const log: string[] = [];
-  return { catalog: CATALOG, log, readGapLog: async () => log.join(""), appendGapLine: async (line) => { log.push(line); }, now: () => "2026-12-10T00:00:00Z" };
+  return { catalog: CATALOG, log, readGapLog: async () => log.join(""), appendGapLine: async (line) => { log.push(line); }, now: () =>
+    "2026-12-10T00:00:00Z" };
 }
 
 const field = (value: unknown, ...path: Array<string | number>): unknown => {
@@ -71,7 +73,8 @@ test("query: deterministic, and unmatched intents return conf none pointing at u
 
 test("query: guesses the entity and uses the caller's fields in a real compiler ScreenSpec", () => {
   const out = queryBank(CATALOG, { intent: "invoices table", entityFields: ["id", "customer", "amount", "status", "bad name!", "customer"] });
-  assert.deepEqual(out.result.spec, { id: "invoice-record", title: "Invoice", organ: "record-table", entity: "invoice", capability: "invoice:list", columns: ["customer", "amount", "status"] });
+  assert.deepEqual(out.result.spec, { id: "invoice-record", title: "Invoice", organ: "record-table", entity: "invoice", capability: "invoice:list",
+    columns: ["customer", "amount", "status"] });
 });
 
 test("token budget: every answer is <= 180 approx tokens, including hostile inputs", () => {
@@ -105,7 +108,8 @@ test("token budget: fitBudget degrades rung by rung and never exceeds the ceilin
 /** An EDG whose entity has every field a starter spec may bind, with the kinds the registry demands. */
 function edgFor(spec: StarterSpec): unknown {
   const fields: Record<string, string> = { id: "uuid public generated", currency: "text internal default=USD" };
-  const names = new Set<string>([...(spec.columns ?? []), ...(spec.sections ?? []).flatMap((s) => s.fields), ...Object.values(spec.bind ?? {}), ...(spec.metrics ?? []).map((m) => m.field)]);
+  const names = new Set<string>([...(spec.columns ?? []), ...(spec.sections ?? []).flatMap((s) => s.fields), ...Object.values(spec.bind ?? {}),
+    ...(spec.metrics ?? []).map((m) => m.field)]);
   for (const n of names) fields[n] = /amount|total/i.test(n) ? "bigint minor_money nullable" : "text internal nullable";
   const bind = spec.bind ?? {};
   if (bind["amount"] !== undefined) fields[bind["amount"]] = "bigint minor_money nullable";
@@ -125,7 +129,8 @@ test("round trip: every organ's starter spec passes the REAL validator and compi
       const spec = specTemplate(CATALOG, organ.id, "invoice", fields);
       assert.ok(spec !== null, organ.id);
       const edg = edgFor(spec);
-      assert.deepEqual(validateSpec(spec, edg), { ok: true, organ: organ.id, entity: "invoice", capability: "invoice:list", columns: spec.columns?.length ?? 0, actions: spec.actions?.length ?? 0 }, organ.id);
+      assert.deepEqual(validateSpec(spec, edg), { ok: true, organ: organ.id, entity: "invoice", capability: "invoice:list",
+        columns: spec.columns?.length ?? 0, actions: spec.actions?.length ?? 0 }, organ.id);
       const parsed = parseEdg(edg);
       assert.match(compileScreenToHtml(spec, parsed, preset("signal-commerce")), new RegExp(`data-organ-root="${organ.id}"`));
       assert.match(compileScreenToReact(spec, parsed, preset("signal-commerce")), new RegExp(`^// siso-ui-bank:sealed organ=${organ.id} `));
@@ -138,11 +143,14 @@ test("validate: the real compiler's issue codes and paths come back; bad EDGs ar
   const edg = parseJson(readFileSync(join(ROOT, "examples", "agency-ops", "edg.json"), "utf8"));
   const ledger = parseJson(readFileSync(join(ROOT, "examples", "agency-ops", "screens", "ledger.spec.json"), "utf8"));
   assert.equal(validateSpec(ledger, edg).ok, true);
-  const bad = validateSpec({ id: "x", title: "X", organ: "ledger-money-view", entity: "ledger_line", capability: "admin", columns: ["nope"], bind: { amount: "memo", status: "status", date: "date" }, colour: "red" }, edg);
+  const bad = validateSpec({ id: "x", title: "X", organ: "ledger-money-view", entity: "ledger_line", capability: "admin", columns: ["nope"], bind: {
+    amount: "memo", status: "status", date: "date" }, colour: "red" }, edg);
   assert.equal(bad.ok, false);
   const codes = bad.ok ? [] : bad.errors.map((e) => `${e.code}:${e.path}`);
-  for (const want of ["unknown-key:screen.colour", "role-name-capability:screen.capability", "unknown-field:screen.columns[0]", "float-money:screen.bind.amount"]) assert.ok(codes.includes(want), `${want} in ${codes.join(", ")}`);
-  const brokenEdg = validateSpec(ledger, { $schema: "siso.edg/1", tenant: "acme", capabilities: [], entities: { thing: { fields: { id: { kind: "float" } } } } });
+  for (const want of ["unknown-key:screen.colour", "role-name-capability:screen.capability", "unknown-field:screen.columns[0]",
+    "float-money:screen.bind.amount"]) assert.ok(codes.includes(want), `${want} in ${codes.join(", ")}`);
+  const brokenEdg = validateSpec(ledger, { $schema: "siso.edg/1", tenant: "acme", capabilities: [], entities: { thing: { fields: { id: {
+    kind: "float" } } } } });
   assert.equal(brokenEdg.ok ? "" : brokenEdg.stage, "edg");
 });
 
@@ -150,8 +158,10 @@ test("validate: the real compiler's issue codes and paths come back; bad EDGs ar
 
 test("protocol: initialize negotiates a version; tools/list exposes exactly the four bank tools", async () => {
   const deps = memoryDeps();
-  assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05" } }, deps), "result", "protocolVersion"), "2024-11-05");
-  assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "1999-01-01" } }, deps), "result", "protocolVersion"), "2025-06-18");
+  assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05" } }, deps), "result",
+    "protocolVersion"), "2024-11-05");
+  assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "1999-01-01" } }, deps), "result",
+    "protocolVersion"), "2025-06-18");
   const tools = field(await handleMessage({ jsonrpc: "2.0", id: 3, method: "tools/list" }, deps), "result", "tools");
   assert.ok(Array.isArray(tools));
   assert.deepEqual(tools.map((t: unknown) => field(t, "name")), ["ui_bank_query", "ui_bank_validate_spec", "ui_bank_log_gap", "ui_bank_stats"]);
@@ -163,25 +173,32 @@ test("protocol: errors - notification, unknown method, unknown tool, bad params,
   const deps = memoryDeps();
   assert.equal(await handleMessage({ jsonrpc: "2.0", method: "notifications/initialized" }, deps), null);
   assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 3, method: "nope" }, deps), "error", "code"), RPC.methodNotFound);
-  assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "rm_rf" } }, deps), "error", "code"), RPC.invalidParams);
-  assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "ui_bank_query", arguments: [] } }, deps), "error", "code"), RPC.invalidParams);
+  assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "rm_rf" } }, deps), "error", "code"),
+    RPC.invalidParams);
+  assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "ui_bank_query", arguments: [] } }, deps), "error",
+    "code"), RPC.invalidParams);
   assert.equal(field(await handleMessage([{ jsonrpc: "2.0", id: 6, method: "ping" }], deps), "error", "code"), RPC.invalidRequest);
   assert.equal(field(await handleMessage({ id: 7, method: "ping" }, deps), "error", "code"), RPC.invalidRequest);
   assert.deepEqual(await handleMessage({ jsonrpc: "2.0", id: 8, method: "ping" }, deps), { jsonrpc: "2.0", id: 8, result: {} });
-  assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "ui_bank_query", arguments: { intent: 5 } } }, deps), "result", "isError"), true);
+  assert.equal(field(await handleMessage({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "ui_bank_query", arguments: { intent: 5 } } },
+    deps), "result", "isError"), true);
 });
 
 test("protocol: log_gap seals receipts, refuses secrets; stats counts gaps per blocking organ", async () => {
   const deps = memoryDeps();
-  const call = (name: string, args: Record<string, unknown>): Promise<unknown> => handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, deps);
-  assert.equal(field(await call("ui_bank_log_gap", { repoId: "house-a", screenIntent: "rota", reason: `token sk-${"x".repeat(24)}`, customLocWritten: 1 }), "result", "isError"), true);
+  const call = (name: string, args: Record<string, unknown>): Promise<unknown> => handleMessage({ jsonrpc: "2.0", id: 1, method: "tools/call", params: {
+    name, arguments: args } }, deps);
+  assert.equal(field(await call("ui_bank_log_gap", { repoId: "house-a", screenIntent: "rota",
+    reason: `token sk-${"x".repeat(24)}`, customLocWritten: 1 }), "result", "isError"), true);
   assert.equal(deps.log.length, 0, "nothing written for a refused gap");
   assert.deepEqual(field(toolText(await call("ui_bank_log_gap", { repoId: "house-a" })), "errors", 0, "path"), "$.screenIntent");
   for (const repoId of ["house-a", "house-b"]) {
-    const res = await call("ui_bank_log_gap", { repoId, screenIntent: "staff rota calendar", reason: "no calendar organ", customLocWritten: 240, tokensSpentEst: 9000 });
+    const res = await call("ui_bank_log_gap", { repoId, screenIntent: "staff rota calendar", reason: "no calendar organ", customLocWritten: 240,
+      tokensSpentEst: 9000 });
     assert.equal(field(toolText(res), "archetype"), "novel");
   }
-  await call("ui_bank_log_gap", { repoId: "house-a", screenIntent: "payout ledger export", blockedOrgan: "ledger-money-view", reason: "needs PDF export", customLocWritten: 40 });
+  await call("ui_bank_log_gap", { repoId: "house-a", screenIntent: "payout ledger export", blockedOrgan: "ledger-money-view", reason: "needs PDF export",
+    customLocWritten: 40 });
   assert.equal(parseGapLog(deps.log.join("")).receipts.length, 3);
   assert.deepEqual(toolText(await call("ui_bank_stats", {})), {
     organs: 6, coverage: { gaps: 3, onExistingOrgans: 1, novel: 2 }, invalidLines: 0,
@@ -205,16 +222,20 @@ test("stdio: a spawned server speaks newline-delimited JSON-RPC end to end", { t
   let stderr = "";
   child.stderr.on("data", (chunk: Buffer) => { stderr += chunk.toString(); });
   const send = (raw: string, id: unknown): Promise<unknown> => new Promise((done) => { waiters.set(id, done); child.stdin.write(`${raw}\n`); });
-  const rpc = (id: number, method: string, params?: Record<string, unknown>): Promise<unknown> => send(JSON.stringify({ jsonrpc: "2.0", id, method, ...(params === undefined ? {} : { params }) }), id);
+  const rpc = (id: number, method: string, params?: Record<string, unknown>): Promise<unknown> => send(JSON.stringify({ jsonrpc: "2.0", id, method,
+    ...(params === undefined ? {} : { params }) }), id);
   try {
-    assert.equal(field(await rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } }), "result", "serverInfo", "name"), "siso-ui-bank");
+    assert.equal(field(await rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } }),
+      "result", "serverInfo", "name"), "siso-ui-bank");
     child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
     assert.equal(field(await rpc(2, "tools/list"), "result", "tools", 0, "name"), "ui_bank_query");
     assert.equal(field(await send("{not json", null), "error", "code"), RPC.parse);
-    const text = String(field(await rpc(3, "tools/call", { name: "ui_bank_query", arguments: { intent: "orders ledger", entityFields: ["id", "total", "status", "posted_on"] } }), "result", "content", 0, "text"));
+    const text = String(field(await rpc(3, "tools/call", { name: "ui_bank_query", arguments: { intent: "orders ledger", entityFields: ["id", "total",
+      "status", "posted_on"] } }), "result", "content", 0, "text"));
     assert.ok(approxTokens(text) <= TOKEN_BUDGET);
     assert.deepEqual(field(JSON.parse(text), "spec", "bind"), { amount: "total", status: "status", date: "posted_on" });
-    assert.equal(field(await rpc(4, "tools/call", { name: "ui_bank_log_gap", arguments: { repoId: "house-a", screenIntent: "signature pad", reason: "no signature organ", customLocWritten: 80 } }), "result", "isError"), undefined);
+    assert.equal(field(await rpc(4, "tools/call", { name: "ui_bank_log_gap", arguments: { repoId: "house-a", screenIntent: "signature pad",
+      reason: "no signature organ", customLocWritten: 80 } }), "result", "isError"), undefined);
     assert.equal(field(toolText(await rpc(5, "tools/call", { name: "ui_bank_stats", arguments: {} })), "coverage", "gaps"), 1);
     const onDisk = parseGapLog(await readFile(join(root, ".siso", "ui-bank-gaps.jsonl"), "utf8"));
     assert.equal(onDisk.receipts.length, 1);
@@ -231,11 +252,15 @@ test("cli: --query, --spec-template, --validate, --log-gap and --stats work with
   const opts = { cwd: root, env: { ...process.env, SISO_UI_BANK_ROOT: root } };
   const q = await run(process.execPath, [BIN, "--query", "patient intake wizard", "--fields", "name,email,plan"], opts);
   assert.equal(field(JSON.parse(q.stdout), "spec", "organ"), "form-wizard");
-  const t = await run(process.execPath, [BIN, "--spec-template", "kpi-telemetry-strip", "--entity", "week_stat", "--fields", "week,revenue,active_projects"], opts);
-  assert.deepEqual(JSON.parse(t.stdout), { id: "week-stat-kpi", title: "Week stat", organ: "kpi-telemetry-strip", entity: "week_stat", capability: "week_stat:list", bind: { date: "week" }, metrics: [{ field: "revenue" }, { field: "active_projects" }] });
-  const v = await run(process.execPath, [BIN, "--validate", join(ROOT, "examples", "agency-ops", "screens", "pulse.spec.json"), join(ROOT, "examples", "agency-ops", "edg.json")], opts);
+  const t = await run(process.execPath, [BIN, "--spec-template", "kpi-telemetry-strip", "--entity", "week_stat", "--fields",
+    "week,revenue,active_projects"], opts);
+  assert.deepEqual(JSON.parse(t.stdout), { id: "week-stat-kpi", title: "Week stat", organ: "kpi-telemetry-strip", entity: "week_stat",
+    capability: "week_stat:list", bind: { date: "week" }, metrics: [{ field: "revenue" }, { field: "active_projects" }] });
+  const v = await run(process.execPath, [BIN, "--validate", join(ROOT, "examples", "agency-ops", "screens", "pulse.spec.json"), join(ROOT, "examples",
+    "agency-ops", "edg.json")], opts);
   assert.equal(field(JSON.parse(v.stdout), "organ"), "kpi-telemetry-strip");
-  await run(process.execPath, [BIN, "--log-gap", JSON.stringify({ repoId: "house-b", screenIntent: "signature capture", reason: "no organ", customLocWritten: 60 })], opts);
+  await run(process.execPath, [BIN, "--log-gap", JSON.stringify({ repoId: "house-b", screenIntent: "signature capture", reason: "no organ",
+    customLocWritten: 60 })], opts);
   const s = await run(process.execPath, [BIN, "--stats"], opts);
   assert.equal(field(JSON.parse(s.stdout), "coverage", "gaps"), 2, "the stdio test's gap plus this one");
   await assert.rejects(run(process.execPath, [BIN, "--spec-template", "nope"], opts), (error: unknown) => field(error, "code") === 1);

@@ -11,7 +11,9 @@ export function renderRecordTable(input: OrganInput): string {
   const editWrites = input.actions.filter((a) => a.kind === "write");
   const canEdit = actionStates(editWrites, input.grants).some((s) => s.enabled);
   const editable = canEdit ? input.editable : [];
-  const head = input.columns.map((f) => `<th scope="col" ${attrs({ "aria-sort": "none", "data-key": f.key, "data-kind": f.kind, class: isFigure(f) ? "ui-cell-num" : null })}><button type="button" class="ui-th-btn" ${attrs({ "data-sort": f.key, "data-testid": `${id}-sort-${f.key}` })}>${esc(f.label)}<span class="ui-sort-ind" aria-hidden="true"></span></button></th>`).join("");
+  const head = input.columns.map((f) => `<th scope="col" ${attrs({ "aria-sort": "none", "data-key": f.key, "data-kind": f.kind,
+    class: isFigure(f) ? "ui-cell-num" : null })}><button type="button" class="ui-th-btn" ${attrs({ "data-sort": f.key, "data-testid": `${id}-sort-${
+      f.key}` })}>${esc(f.label)}<span class="ui-sort-ind" aria-hidden="true"></span></button></th>`).join("");
   const body = input.rows.map((row, r) => {
     const cells = input.columns.map((f, c) => {
       const v = readCell(f, row);
@@ -30,27 +32,54 @@ export function renderRecordTable(input: OrganInput): string {
     return `<tr ${attrs({ "data-row-id": row.id, "data-testid": `${id}-row-${row.id}` })}>${cells}</tr>`;
   }).join("");
   const tab = tabField(input.columns), count = input.rows.length;
-  const filters = input.columns.filter((f) => f.kind === "enum").map((f) => `<label class="ui-filter${f === tab ? " ui-filter--tabbed" : ""}">${esc(f.label)}<select class="ui-select" ${attrs({ "data-filter": f.key, "data-testid": `${id}-filter-${f.key}` })}><option value="">All</option>${f.values.map((v) => `<option value="${esc(v)}">${esc(titleCase(v))}</option>`).join("")}</select></label>`).join("");
-  const tabs = tab === null ? "" : `<div class="ui-seg ui-table-tabs" role="group" aria-label="${esc(tab.label)}">${["", ...tab.values].map((v) => `<button type="button" class="ui-pill" ${attrs({ "data-tab-of": tab.key, "data-tab-value": v, "aria-pressed": v === "" ? "true" : "false" })}>${v === "" ? "All" : esc(titleCase(v))} <span class="ui-num ui-hint">${v === "" ? count : input.rows.filter((r) => r.values[tab.key] === v).length}</span></button>`).join("")}</div>`;
-  const totals = columnTotals(input.columns, input.rows), firstTotal = Math.max(1, totals.findIndex((t) => t !== null) === -1 ? input.columns.length : totals.findIndex((t) => t !== null));
-  const foot = count === 0 ? "" : `<tfoot><tr><td colspan="${firstTotal}"><span class="ui-num" data-shown-count>${count}</span> <span data-shown-word>${count === 1 ? "row" : "rows"}</span></td>${input.columns.slice(firstTotal).map((f, i) => {
+  const filters = input.columns.filter((f) => f.kind === "enum").map((f) =>
+    `<label class="ui-filter${f === tab ? " ui-filter--tabbed" :
+      ""}">${esc(f.label)}<select class="ui-select" ${attrs({
+        "data-filter": f.key, "data-testid": `${id}-filter-${f.key}`,
+      })}><option value="">All</option>${f.values.map((v) =>
+        `<option value="${esc(v)}">${esc(titleCase(v))}</option>`
+      ).join("")}</select></label>`).join("");
+  const tabs = tab === null ? "" : `<div class="ui-seg ui-table-tabs" role="group" aria-label="${esc(
+    tab.label)}">${["", ...tab.values].map((v) =>
+      `<button type="button" class="ui-pill" ${attrs({
+        "data-tab-of": tab.key, "data-tab-value": v, "aria-pressed": v === "" ? "true" : "false",
+      })}>${v === "" ? "All" : esc(titleCase(v))} <span class="ui-num ui-hint">${
+        v === "" ? count : input.rows.filter((r) => r.values[tab.key] === v).length
+      }</span></button>`
+    ).join("")}</div>`;
+  const totals = columnTotals(input.columns, input.rows), firstTotal = Math.max(1, totals.findIndex((t) =>
+    t !== null) === -1 ? input.columns.length : totals.findIndex((t) => t !== null));
+  const foot = count === 0 ? "" :
+    `<tfoot><tr><td colspan="${firstTotal}"><span class="ui-num" data-shown-count>${count}</span> ` +
+    `<span data-shown-word>${count === 1 ? "row" : "rows"}</span></td>${input.columns.slice(firstTotal).map((f, i) => {
     const t = totals[firstTotal + i] ?? null;
-    return t === null || f.currency === null ? "<td></td>" : `<td class="ui-num ui-cell-num" data-label="${esc(f.label)}" ${attrs({ "data-total-of": f.key, "data-minor": t.toString(), "data-digits": minorDigits(f.currency) })}>${esc(formatMinor(t, f.currency))}</td>`;
+    return t === null || f.currency === null ? "<td></td>" : `<td class="ui-num ui-cell-num" data-label="${esc(f.label)}" \
+${attrs({ "data-total-of": f.key, "data-minor": t.toString(), "data-digits": minorDigits(f.currency) })}>${esc(formatMinor(t, f.currency))}</td>`;
   }).join("")}</tr></tfoot>`;
-  return `<section class="ui-card ui-table-organ" ${attrs({ "data-organ": "record-table", "data-testid": `organ-record-table`, "aria-labelledby": `${id}-title` })}>
+  return `<section class="ui-card ui-table-organ" ${attrs({
+    "data-organ": "record-table", "data-testid": `organ-record-table`, "aria-labelledby": `${id}-title`,
+  })}>
 <div class="ui-toolbar">
 <h2 id="${esc(id)}-title">${esc(input.entityLabel)}</h2>
 <div class="ui-row">
 ${tabs}
-<label class="ui-label ui-search"><span class="ui-sr">Search ${esc(input.entityLabel)}</span><input type="search" class="ui-input" placeholder="Search" ${attrs({ "data-search": "true", "data-testid": `${id}-search`, "aria-controls": `${id}-grid` })}></label>
+<label class="ui-label ui-search"><span class="ui-sr">Search ${esc(input.entityLabel)}</span><input type="search" class="ui-input" placeholder="Search" \
+${attrs({ "data-search": "true", "data-testid": `${id}-search`, "aria-controls": `${id}-grid` })}></label>
 ${filters}
-<button type="button" class="ui-btn ui-push" ${attrs({ "data-export": "csv", "data-filename": `${id}.csv`, "data-testid": `${id}-export` })}>Export CSV</button>
+<button type="button" class="ui-btn ui-push" ${attrs({ "data-export": "csv", "data-filename": `${id}.csv`, "data-testid": `${id}-export` })}>Export \
+CSV</button>
 </div>
 </div>
 ${actionBar(actionStates(input.actions.filter((a) => a.kind === "read"), input.grants), id)}
 <div class="ui-frame">
 <div class="ui-table-wrap">
-<table class="ui-table" role="grid" ${attrs({ id: `${id}-grid`, "aria-labelledby": `${id}-title`, "aria-describedby": `${id}-keys`, "aria-rowcount": input.rows.length, "data-entity": input.entityLabel })}>
+<table class="ui-table" role="grid" ${attrs({
+  id: `${id}-grid`,
+  "aria-labelledby": `${id}-title`,
+  "aria-describedby": `${id}-keys`,
+  "aria-rowcount": input.rows.length,
+  "data-entity": input.entityLabel,
+})}>
 <thead><tr>${head}</tr></thead>
 <tbody>${body}</tbody>
 ${foot}
@@ -58,7 +87,8 @@ ${foot}
 </div>
 <p class="ui-state" data-empty hidden>No ${esc(input.entityLabel.toLowerCase())} match this search.</p>
 </div>
-<p class="ui-sr" id="${esc(id)}-keys">Arrow keys move between cells. ${editable.length > 0 ? "Enter edits a highlighted cell; Enter saves, Escape cancels. " : ""}Shift-click a header to sort by more than one column.</p>
+<p class="ui-sr" id="${esc(id)}-keys">Arrow keys move between cells. \
+${editable.length > 0 ? "Enter edits a highlighted cell; Enter saves, Escape cancels. " : ""}Shift-click a header to sort by more than one column.</p>
 <div class="ui-live" role="status" aria-live="polite" data-live data-testid="${esc(id)}-live"></div>
 <ol class="ui-outbox" data-outbox aria-label="Pending saves"></ol>
 </section>`;
@@ -66,7 +96,8 @@ ${foot}
 
 export const RECORD_TABLE_CSS = `.ui-table-organ .ui-table th { position: sticky; top: 0; z-index: 1; padding: 0; }
 .ui-table th { overflow-wrap: normal; white-space: normal; vertical-align: bottom; }
-.ui-th-btn { all: unset; box-sizing: border-box; display: flex; gap: var(--ui-space-1); align-items: center; width: 100%; min-height: var(--ui-control); padding: 0 var(--ui-space-3); cursor: pointer; }
+.ui-th-btn { all: unset; box-sizing: border-box; display: flex; gap: var(--ui-space-1); align-items: center; width: 100%; min-height: var(--ui-control); \
+padding: 0 var(--ui-space-3); cursor: pointer; }
 .ui-th-btn:hover { color: var(--ui-ink); }
 .ui-cell-num .ui-th-btn { justify-content: flex-end; }
 .ui-th-btn:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
@@ -79,7 +110,8 @@ th[aria-sort="ascending"] .ui-sort-ind::after { content: "▲"; } th[aria-sort="
 .ui-table tr.ui-saved td { background: var(--ui-positive-soft); }
 .ui-search { flex: 1 1 200px; max-width: 280px; }
 .ui-table-organ .ui-frame .ui-table th { padding: 0; }
-.ui-table-organ .ui-frame th:first-child .ui-th-btn { padding-left: var(--ui-space-4); } .ui-table-organ .ui-frame th:last-child .ui-th-btn { padding-right: var(--ui-space-4); }
+.ui-table-organ .ui-frame th:first-child .ui-th-btn { padding-left: var(--ui-space-4); } .ui-table-organ .ui-frame th:last-child .ui-th-btn { \
+padding-right: var(--ui-space-4); }
 .ui-table-organ > .ui-frame { margin-top: var(--ui-space-3); }
 .ui-table-tabs .ui-pill { gap: 6px; padding: 0 var(--ui-space-2); }
 .ui-table-tabs .ui-pill:hover { background: transparent; }
@@ -92,15 +124,18 @@ th[aria-sort="ascending"] .ui-sort-ind::after { content: "▲"; } th[aria-sort="
   .ui-table-tabs { display: none; } .ui-filter--tabbed { display: inline-flex; }
   .ui-table-organ .ui-frame { padding: var(--ui-space-2) var(--ui-space-4) 0; }
   .ui-table-organ .ui-frame .ui-table :is(th, td) { padding: 0; } .ui-table-organ .ui-frame .ui-table th .ui-th-btn { padding: 0 var(--ui-space-2); }
-  .ui-table tfoot { display: block; } .ui-table tfoot tr { display: grid; padding: var(--ui-space-2) 0; border-top: 1px solid var(--ui-line); } .ui-table tfoot td { border: 0; } .ui-table tfoot td:empty { display: none; }
+  .ui-table tfoot { display: block; } .ui-table tfoot tr { display: grid; padding: var(--ui-space-2) 0; border-top: 1px solid var(--ui-line); } .ui-table \
+tfoot td { border: 0; } .ui-table tfoot td:empty { display: none; }
   .ui-table tfoot td:first-child { font-size: var(--ui-step-0); font-weight: 400; }
   .ui-table, .ui-table thead, .ui-table tbody, .ui-table tbody tr, .ui-table td { display: block; width: 100%; }
   .ui-table thead tr { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: var(--ui-space-2); color: var(--ui-muted); }
   .ui-table thead tr::before { content: "Sort by"; padding-right: var(--ui-space-1); font-size: var(--ui-step-n1); }
   .ui-table th { position: static; display: block; height: auto; border: 0; white-space: normal; }
-  .ui-th-btn { width: auto; padding: 0 var(--ui-space-2); text-decoration: underline; text-decoration-color: var(--ui-line-strong); text-underline-offset: 4px; }
+  .ui-th-btn { width: auto; padding: 0 var(--ui-space-2); text-decoration: underline; text-decoration-color: var(--ui-line-strong); \
+text-underline-offset: 4px; }
   .ui-table tbody tr { border-top: 1px solid var(--ui-line); padding: var(--ui-space-2) 0; }
-  .ui-table td { display: flex; max-width: none; justify-content: space-between; gap: var(--ui-space-3); height: auto; min-height: 32px; align-items: center; border-bottom: 0; padding: 0; }
+  .ui-table td { display: flex; max-width: none; justify-content: space-between; gap: var(--ui-space-3); height: auto; min-height: 32px; align-items: \
+center; border-bottom: 0; padding: 0; }
   .ui-table td:first-child { font-size: var(--ui-step-1); font-weight: 600; }
   .ui-table td.ui-cell-num { text-align: right; }
   .ui-table td::before { content: attr(data-label); font-size: var(--ui-step-n1); color: var(--ui-muted); font-weight: 400; }

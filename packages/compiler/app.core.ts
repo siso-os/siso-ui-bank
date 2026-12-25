@@ -48,6 +48,8 @@ export function compileApp(src: AppSource): CompiledApp {
     files[`${pascal(r.spec.id)}.tsx`] = compileScreenToReact(raw, edg, dna);
   }
   const first = nav[0];
-  files["index.html"] = `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(appTitle)}</title>${first === undefined ? "" : `<meta http-equiv="refresh" content="0; url=${escapeHtml(first.href)}">`}</head><body><ul>${nav.map((n) => `<li><a href="${escapeHtml(n.href)}">${escapeHtml(n.title)}</a></li>`).join("")}</ul></body></html>\n`;
+  files["index.html"] = `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(appTitle)}</title>${
+    first === undefined ? "" : `<meta http-equiv="refresh" content="0; url=${escapeHtml(first.href)}">`}</head><body><ul>${nav.map((n) => `<li><a href="${
+      escapeHtml(n.href)}">${escapeHtml(n.title)}</a></li>`).join("")}</ul></body></html>\n`;
   return { dna, files };
 }

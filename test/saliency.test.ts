@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { attentionGrid, GRID, importance, readSalient, topQuartileThreshold, verifySaliency } from "../packages/crucible/index.ts";
 import type { SalientElement } from "../packages/crucible/index.ts";
 
-const el = (id: string, kind: SalientElement["kind"], left: number, top: number, w: number, h: number, fontPx: number, lc: number, focus = false): SalientElement =>
+const el = (id: string, kind: SalientElement["kind"], left: number, top: number, w: number, h: number, fontPx: number, lc: number,
+  focus = false): SalientElement =>
   ({ id, kind, left, top, right: left + w, bottom: top + h, fontPx, lc, focus });
 
 /** A hero: big dark heading, a short lede, a solid primary CTA with air around it, and a quiet footer note. */
@@ -17,8 +18,10 @@ const clean: SalientElement[] = [
 ];
 const planted: Record<string, SalientElement[]> = {
   "CTA below the fold": clean.map((e) => (e.id === "cta" ? { ...e, top: 900, bottom: 952 } : e)),
-  "CTA drowned by a louder banner": [...clean.filter((e) => e.id !== "cta"), el("banner", "media", 0, 260, 390, 420, 16, 108), el("cta", "cta", 24, 300, 90, 28, 11, 40, true)],
-  "hero heading tiny and faint": clean.map((e) => (e.id === "h1" ? el("h1", "heading", 24, 96, 120, 14, 12, 15, true) : e)).concat(el("banner", "media", 0, 120, 390, 300, 16, 108)),
+  "CTA drowned by a louder banner": [...clean.filter((e) => e.id !== "cta"), el("banner", "media", 0, 260, 390, 420, 16, 108), el("cta", "cta", 24, 300, 90,
+    28, 11, 40, true)],
+  "hero heading tiny and faint": clean.map((e) => (e.id === "h1" ? el("h1", "heading", 24, 96, 120, 14, 12, 15, true) : e)).concat(el("banner", "media", 0,
+    120, 390, 300, 16, 108)),
 };
 
 test("a well-formed first viewport puts the hero heading and primary CTA in the top-quartile region", () => {

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apcaContrast, compileDna, concentricRadius, emitCss, extractDna, fromOklch, mix, mixOklch, parseBrandDna, parseHex, PRESET_IDS, preset, presetSpec, toOklch } from "../packages/dna/index.ts";
+import { apcaContrast, compileDna, concentricRadius, emitCss, extractDna, fromOklch, mix, mixOklch, parseBrandDna, parseHex, PRESET_IDS, preset, presetSpec,
+  toOklch } from "../packages/dna/index.ts";
 
 const hex = (color: string) => parseHex(color, "test");
 const black = hex("#000000"), white = hex("#ffffff");
@@ -44,7 +45,8 @@ test("concentric corners, fixed choreography and typography follow the compiled 
   assert.match(dna.motion.microHover, /^90ms/);
   assert.equal(compileDna({ ...spec, motion: "still" }).motion.tactilePress, "0ms");
   const css = emitCss(dna);
-  for (const part of ["--ui-radius-inner: 8px", "prefers-reduced-motion: reduce", "text-wrap: pretty", "text-wrap: balance", "tabular-nums"]) assert.ok(css.includes(part));
+  for (const part of ["--ui-radius-inner: 8px", "prefers-reduced-motion: reduce", "text-wrap: pretty", "text-wrap: balance",
+    "tabular-nums"]) assert.ok(css.includes(part));
   assert.doesNotMatch(css, /font-smoothing/);
   assert.match(emitCss(preset("obsidian-studio")), /-webkit-font-smoothing: antialiased/);
 });

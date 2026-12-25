@@ -38,7 +38,8 @@ export function toItem(row: Row, keys: { title: string; reversibility: string; b
   const r = row.values[keys.reversibility];
   const reversibility = REVERSIBILITY.find((x) => x === r);
   if (reversibility === undefined) throw new TypeError(`${row.id}: reversibility must be ${REVERSIBILITY.join("|")}`);
-  return { id: row.id, title: String(row.values[keys.title] ?? row.id), reversibility, before: String(row.values[keys.before] ?? ""), after: String(row.values[keys.after] ?? "") };
+  return { id: row.id, title: String(row.values[keys.title] ?? row.id), reversibility, before: String(row.values[keys.before] ?? ""),
+    after: String(row.values[keys.after] ?? "") };
 }
 
 export function createQueue(items: readonly ApprovalItem[]): ApprovalState {
@@ -56,14 +57,17 @@ export function reduceQueue(s: ApprovalState, e: ApprovalEvent): ApprovalState {
       if (item.reversibility === "one_way_door" && !e.confirmed) {
         return { ...s, confirming: item.id, error: { itemId: item.id, message: "This cannot be undone. Confirm to approve." } };
       }
-      const d: Decision = { itemId: item.id, verdict: "approve", reason: "", idempotencyKey: idempotencyKey("decision", { item: item.id, verdict: "approve" }) };
+      const d: Decision = { itemId: item.id, verdict: "approve", reason: "", idempotencyKey: idempotencyKey("decision", { item: item.id,
+        verdict: "approve" }) };
       return { ...s, decisions: [...s.decisions, d], confirming: null, error: null };
     }
     case "reject": {
       if (decided(s, item.id)) return s;
       const reason = e.reason.trim();
-      if (reason.length < MIN_REASON) return { ...s, error: { itemId: item.id, message: `A reason of at least ${MIN_REASON} characters is required to reject.` } };
-      const d: Decision = { itemId: item.id, verdict: "reject", reason, idempotencyKey: idempotencyKey("decision", { item: item.id, verdict: "reject", reason }) };
+      if (reason.length < MIN_REASON) return { ...s, error: { itemId: item.id,
+        message: `A reason of at least ${MIN_REASON} characters is required to reject.` } };
+      const d: Decision = { itemId: item.id, verdict: "reject", reason, idempotencyKey: idempotencyKey("decision", { item: item.id, verdict: "reject",
+        reason }) };
       return { ...s, decisions: [...s.decisions, d], confirming: null, error: null };
     }
     case "undo": {

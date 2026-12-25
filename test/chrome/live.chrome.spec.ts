@@ -10,12 +10,14 @@ import { serveDir } from "../../bin/run-crucible.ts";
 import { loadExample } from "../../bin/build-examples.ts";
 import { formatMinor, formatPeriod, parseCurrency, parseJson, toMinor } from "../../packages/contract/index.ts";
 import { organInput, parseDataset, parseEdg, validateScreen } from "../../packages/compiler/index.ts";
-import { columnTotals, createLedger, createTable, ledgerBinding, reduceLedger, reduceTable, rollup, tabField, totals, visibleEntries, visibleRows, type OrganInput, type Period } from "../../packages/organs/index.ts";
+import { columnTotals, createLedger, createTable, ledgerBinding, reduceLedger, reduceTable, rollup, tabField, totals, visibleEntries, visibleRows,
+  type OrganInput, type Period } from "../../packages/organs/index.ts";
 
 let dir = "", browser: Browser, served: { origin: string; close: () => Promise<void> };
 before(async () => {
   dir = await mkdtemp(join(tmpdir(), "live-"));
-  for (const app of ["agency-ops", "atelier-os", "clinic-portal"]) for (const [name, text] of Object.entries(loadExample(app, true).files)) if (name.endsWith(".html")) await writeFile(join(dir, name), text);
+  for (const app of ["agency-ops", "atelier-os", "clinic-portal"]) for (const [name, text] of Object.entries(loadExample(app,
+    true).files)) if (name.endsWith(".html")) await writeFile(join(dir, name), text);
   served = await serveDir(dir);
   browser = await launchChrome();
 });
@@ -34,7 +36,9 @@ async function open(page: string): Promise<{ run: Run; errors: string[] }> {
   await cdp.send("Page.navigate", { url: `${served.origin}/${page}` }, sessionId);
   await loaded;
   const run: Run = async <T>(code: string) => {
-    const r = await cdp.send<{ result: { value: T }; exceptionDetails?: unknown }>("Runtime.evaluate", { returnByValue: true, expression: `(() => { const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)], shown = (s) => all(s).filter((x) => x.offsetParent); ${code} })()` }, sessionId);
+    const r = await cdp.send<{ result: { value: T }; exceptionDetails?: unknown }>("Runtime.evaluate", { returnByValue: true,
+      expression: `(() => { const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)], shown = (s) => all(s).filter((x) ` +
+        `=> x.offsetParent); ${code} })()` }, sessionId);
     assert.equal(r.exceptionDetails, undefined, code);
     return r.result.value;
   };
@@ -53,11 +57,16 @@ test("the ledger's filters and periods give the core's figures", { timeout: 60_0
   let core = createLedger(ledgerBinding(given), given.rows);
   const cur = parseCurrency(core.bind.amount.currency);
   const same = async (step: string): Promise<void> => {
-    const page = await run<{ rows: string[]; sums: string[]; count: string; roll: string[][] }>(`return { rows: shown("[data-entries] tbody tr").map((r) => r.dataset.rowId), sums: ["inflow", "outflow", "net"].map((k) => $("[data-total=" + k + "]").textContent), count: $("[data-total=count]").textContent, roll: all("[data-rollup] tbody tr").map((r) => [...r.cells].map((c) => c.textContent)) }`);
+    const page = await run<{ rows: string[]; sums: string[]; count: string;
+      roll: string[][] }>(
+        `return { rows: shown("[data-entries] tbody tr").map((r) => r.dataset.rowId), sums: ["inflow", "outflow", "net"].map((k) => $("[data-total=" + k ` +
+          `+ "]").textContent), count: $("[data-total=count]").textContent, roll: all("[data-rollup] tbody tr").map((r) => [...r.cells].map((c) => ` +
+            `c.textContent)) }`);
     const t = totals(core);
     assert.deepEqual(page, {
       rows: visibleEntries(core).map((r) => r.id), sums: [t.inflow, t.outflow, t.net].map((m) => formatMinor(m, cur)), count: String(t.count),
-      roll: rollup(core).map((r) => [formatPeriod(r.period), formatMinor(r.inflow, cur), formatMinor(r.outflow, cur), formatMinor(r.net, cur), String(r.count)]),
+      roll: rollup(core).map((r) => [formatPeriod(r.period), formatMinor(r.inflow, cur), formatMinor(r.outflow, cur), formatMinor(r.net, cur),
+        String(r.count)]),
     }, step);
   };
   await same("as it opens");
@@ -79,7 +88,8 @@ test("the ledger's filters and periods give the core's figures", { timeout: 60_0
 test("the table sorts, searches and filters as the core does", { timeout: 60_000 }, async () => {
   const { run, errors } = await open("commissions.html"), given = await input("atelier-os", "commissions");
   let core = createTable(given.columns, given.rows, given.editable);
-  const same = async (step: string): Promise<void> => assert.deepEqual(await run<string[]>(`return shown("tbody tr").map((r) => r.dataset.rowId)`), visibleRows(core).map((r) => r.id), step);
+  const same = async (step: string): Promise<void> => assert.deepEqual(await run<string[]>(`return shown("tbody tr").map((r) => r.dataset.rowId)`),
+    visibleRows(core).map((r) => r.id), step);
   await same("as it opens");
   for (const f of given.columns) for (const turn of ["up", "down", "off"]) {
     await run(`$('[data-sort="${f.key}"]').click()`);
@@ -105,9 +115,14 @@ test("the status tabs filter the rows, and the foot adds up what is left", { tim
   assert.ok(tab !== null, "commissions have a short status");
   for (const value of [...tab.values, ""]) {
     await run(`$('[data-tab-of="${tab.key}"][data-tab-value="${value}"]').click()`);
-    const left = visibleRows(reduceTable(createTable(given.columns, given.rows, []), { type: "filter", key: tab.key, values: value === "" ? [] : [value] }));
-    const sums = columnTotals(given.columns, left).flatMap((t, i) => { const c = given.columns[i]?.currency ?? null; return given.columns[i]?.kind === "money_minor" && c !== null ? [formatMinor(t ?? toMinor(0n), c)] : []; });
-    assert.deepEqual(await run(`return { rows: shown("tbody tr").length, count: $("[data-shown-count]").textContent, sums: all("[data-total-of]").map((c) => c.textContent), on: all("[data-tab-of][aria-pressed=true]").map((b) => b.dataset.tabValue) }`), { rows: left.length, count: String(left.length), sums, on: [value] }, value || "all");
+    const left = visibleRows(reduceTable(createTable(given.columns, given.rows, []), { type: "filter", key: tab.key,
+      values: value === "" ? [] : [value] }));
+    const sums = columnTotals(given.columns, left).flatMap((t, i) => { const c = given.columns[i]?.currency ?? null;
+      return given.columns[i]?.kind === "money_minor" && c !== null ? [formatMinor(t ?? toMinor(0n), c)] : []; });
+    assert.deepEqual(await run(
+      `return { rows: shown("tbody tr").length, count: $("[data-shown-count]").textContent, sums: all("[data-total-of]").map((c) => c.textContent), on: ` +
+        `all("[data-tab-of][aria-pressed=true]").map((b) => b.dataset.tabValue) }`), { rows: left.length, count: String(left.length), sums, on: [value] },
+          value || "all");
   }
   assert.deepEqual(errors, []);
 });
@@ -115,7 +130,8 @@ test("the status tabs filter the rows, and the foot adds up what is left", { tim
 test("choosing a figure shows its chart", { timeout: 60_000 }, async () => {
   const { run, errors } = await open("pulse.html");
   const keys = await run<string[]>(`return all("[data-kpi]").map((k) => k.dataset.kpi)`);
-  for (const key of keys) assert.deepEqual(await run(`$('[data-kpi="${key}"]').click(); return [shown("[data-chart]").map((c) => c.dataset.chart), all("[data-kpi][aria-pressed=true]").length]`), [[key], 1]);
+  for (const key of keys) assert.deepEqual(await run(`$('[data-kpi="${key}"]').click(); return [shown("[data-chart]").map((c) => c.dataset.chart), all("[
+    data-kpi][aria-pressed=true]").length]`), [[key], 1]);
   assert.deepEqual(errors, []);
 });
 
@@ -123,8 +139,12 @@ test("choosing a decision shows that one, and the list says how it went", { time
   const { run, errors } = await open("approvals.html");
   const ids = await run<string[]>(`return all("[data-pick]").map((a) => a.dataset.pick)`);
   assert.ok(ids.length > 1);
-  for (const id of ids) assert.deepEqual(await run(`$('[data-pick="${id}"]').click(); return [shown("[data-item]").map((i) => i.dataset.item), all("[data-pick][aria-current]").map((a) => a.dataset.pick)]`), [[id], [id]]);
-  const words = await run(`const i = all("[data-item]").find((x) => x.dataset.reversibility !== "one_way_door"), a = $('[data-pick="' + i.dataset.item + '"] [data-pick-state]'), before = a.textContent; i.querySelector("[data-decide=approve]").click(); const after = a.textContent; i.querySelector("[data-undo]").click(); return [after, a.textContent === before]`);
+  for (const id of ids) assert.deepEqual(await run(`$('[data-pick="${id}"]').click(); return [shown("[data-item]").map((i) => i.dataset.item), all("[
+    data-pick][aria-current]").map((a) => a.dataset.pick)]`), [[id], [id]]);
+  const words = await run(
+    `const i = all("[data-item]").find((x) => x.dataset.reversibility !== "one_way_door"), a = $('[data-pick="' + i.dataset.item + '"] ` +
+      `[data-pick-state]'), before = a.textContent; i.querySelector("[data-decide=approve]").click(); const after = a.textContent; ` +
+        `i.querySelector("[data-undo]").click(); return [after, a.textContent === before]`);
   assert.deepEqual(words, ["Approved", true]);
   assert.deepEqual(errors, []);
 });
@@ -132,9 +152,12 @@ test("choosing a decision shows that one, and the list says how it went", { time
 test("a record opens, shows its tabs and closes to where it was", { timeout: 60_000 }, async () => {
   const { run, errors } = await open("patrons.html");
   await run(`$("[data-open]").focus(); $("[data-open]").click()`);
-  assert.deepEqual(await run(`return [$("[data-drawer]").hidden, $("[data-drawer-title]").textContent === $("[data-open] .ui-record-title").textContent, shown("[data-drawer-content] [role=tabpanel]").length]`), [false, true, 1]);
+  assert.deepEqual(await run(
+    `return [$("[data-drawer]").hidden, $("[data-drawer-title]").textContent === $("[data-open] .ui-record-title").textContent, ` +
+      `shown("[data-drawer-content] [role=tabpanel]").length]`), [false, true, 1]);
   await run(`all("[data-drawer-content] [role=tab]").pop().click()`);
-  assert.deepEqual(await run(`return shown("[data-drawer-content] [role=tabpanel]").map((p) => p.dataset.panel)`), [await run(`return all("[data-drawer-content] [role=tab]").pop().dataset.tab`)]);
+  assert.deepEqual(await run(`return shown("[data-drawer-content] [role=tabpanel]").map((p) => p.dataset.panel)`),
+    [await run(`return all("[data-drawer-content] [role=tab]").pop().dataset.tab`)]);
   await run(`$("[data-close]").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
   assert.deepEqual(await run(`return [$("[data-drawer]").hidden, document.activeElement === $("[data-open]")]`), [true, true]);
   assert.deepEqual(errors, []);
@@ -146,9 +169,12 @@ test("a form holds you at a wrong answer and sends once at the end", { timeout: 
     await run(`$("[data-next]").click()`);
     assert.equal(await run(`return shown("[data-step]")[0].dataset.step`), "0", page);
     assert.ok((await run<number>(`return shown(".ui-error").filter((e) => e.textContent.endsWith("is required")).length`)) > 0, page);
-    const fill = `for (const f of shown("[data-step] [data-field]")) { const d = f.dataset; f.value = f.tagName === "SELECT" ? f.options[1].value : d.kind === "date" ? "2026-12-22" : d.format === "email" ? "sam@example.com" : d.kind === "int" ? "20" : d.kind === "money_minor" ? "200" : "Sam"; f.dispatchEvent(new Event("change", { bubbles: true })) }`;
+    const fill = `for (const f of shown("[data-step] [data-field]")) { const d = f.dataset; f.value = f.tagName === "SELECT" ? f.options[1].value : ` +
+      `d.kind === "date" ? "2026-12-22" : d.format === "email" ? "sam@example.com" : d.kind === "int" ? "20" : d.kind === "money_minor" ? "200" : "Sam"; ` +
+        `f.dispatchEvent(new Event("change", { bubbles: true })) }`;
     const steps = await run<number>(`return all("[data-step]").length`);
-    for (let i = 1; i < steps; i++) { await run(`${fill} $("[data-next]").click()`); assert.equal(await run(`return shown("[data-step]")[0].dataset.step`), String(i), `${page} step ${i}`); }
+    for (let i = 1; i < steps; i++) { await run(`${fill} $("[data-next]").click()`); assert.equal(await run(`return shown("[data-step]")[
+      0].dataset.step`), String(i), `${page} step ${i}`); }
     await run(`${fill} $("[data-submit]").click()`);
     assert.deepEqual(await run(`return [$("[data-wizard-form]").hidden, $(".ui-sent h3").textContent]`), [true, "Sent"], page);
     assert.deepEqual(errors, [], page);
@@ -157,7 +183,8 @@ test("a form holds you at a wrong answer and sends once at the end", { timeout: 
 
 test("a decision counts, needs its reason, and is final when it says so", { timeout: 60_000 }, async () => {
   for (const page of ["approvals.html", "changes.html"]) {
-    const { run, errors } = await open(page), counts = () => run<number[]>(`return ["pending", "approved", "rejected"].map((k) => Number($("[data-count=" + k + "]").textContent))`);
+    const { run, errors } = await open(page), counts = () =>
+      run<number[]>(`return ["pending", "approved", "rejected"].map((k) => Number($("[data-count=" + k + "]").textContent))`);
     const [waiting = 0] = await counts();
     const ways = await run<string[]>(`return all("[data-item]").map((i) => i.dataset.reversibility)`);
     const final = ways.indexOf("one_way_door"), other = ways.findIndex((w) => w !== "one_way_door");
@@ -184,6 +211,7 @@ test("a decision counts, needs its reason, and is final when it says so", { time
 test("without live a page has no script, and with it nothing is asked of a server", async () => {
   for (const app of await readdir("examples")) {
     for (const [name, text] of Object.entries(loadExample(app).files)) if (name.endsWith(".html")) assert.doesNotMatch(text, /<script/, name);
-    for (const [name, text] of Object.entries(loadExample(app, true).files)) if (name.endsWith(".html") && name !== "index.html") { assert.equal(text.match(/<script>/g)?.length, 1, name); assert.doesNotMatch(text, /fetch\(|XMLHttpRequest|sendBeacon|https?:/, name); }
+    for (const [name, text] of Object.entries(loadExample(app, true).files)) if (name.endsWith(".html") && name !== "index.html") {
+      assert.equal(text.match(/<script>/g)?.length, 1, name); assert.doesNotMatch(text, /fetch\(|XMLHttpRequest|sendBeacon|https?:/, name); }
   }
 });

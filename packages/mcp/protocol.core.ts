@@ -22,7 +22,8 @@ export type Deps = {
 };
 
 type Id = string | number | null;
-export type RpcResponse = { jsonrpc: "2.0"; id: Id; result: unknown } | { jsonrpc: "2.0"; id: Id; error: { code: number; message: string; data?: unknown } };
+export type RpcResponse = { jsonrpc: "2.0"; id: Id; result: unknown } | { jsonrpc: "2.0"; id: Id; error: { code: number; message: string;
+  data?: unknown } };
 export type ToolResult = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
 
 export const RPC = { parse: -32700, invalidRequest: -32600, methodNotFound: -32601, invalidParams: -32602, internal: -32603 } as const;
@@ -31,16 +32,19 @@ const str = (type: "string"): { type: "string" } => ({ type });
 export const TOOLS = [
   {
     name: "ui_bank_query",
-    description: "Call BEFORE writing UI. Maps a screen intent to one of the 6 Bank organs + a starter screen.spec.json the compiler accepts (<=180 tokens). conf none => ui_bank_log_gap.",
+    description: "Call BEFORE writing UI. Maps a screen intent to one of the 6 Bank organs + a starter screen.spec.json the compiler accepts (<=180 " +
+      "tokens). conf none => ui_bank_log_gap.",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["intent"],
-      properties: { intent: str("string"), entityFields: { type: "array", items: str("string"), maxItems: 32 }, maxResults: { type: "integer", minimum: 1, maximum: 3 } },
+      properties: { intent: str("string"), entityFields: { type: "array", items: str("string"), maxItems: 32 }, maxResults: { type: "integer", minimum: 1,
+        maximum: 3 } },
     },
   },
   {
     name: "ui_bank_validate_spec",
     description: "Validate a screen.spec.json against its edg.json with the real compiler before codegen. Returns issue codes + paths.",
-    inputSchema: { type: "object", additionalProperties: false, required: ["screenSpec", "edg"], properties: { screenSpec: { type: "object" }, edg: { type: "object" } } },
+    inputSchema: { type: "object", additionalProperties: false, required: ["screenSpec", "edg"], properties: { screenSpec: { type: "object" }, edg: {
+      type: "object" } } },
   },
   {
     name: "ui_bank_log_gap",
@@ -60,7 +64,8 @@ export const TOOLS = [
   },
 ] as const;
 
-const text = (value: unknown, isError = false): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(value) }], ...(isError ? { isError: true } : {}) });
+const text = (value: unknown, isError = false): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(value) }], ...(isError ? {
+  isError: true } : {}) });
 
 export async function callTool(name: string, args: Record<string, unknown>, deps: Deps): Promise<ToolResult | null> {
   switch (name) {
@@ -68,10 +73,12 @@ export async function callTool(name: string, args: Record<string, unknown>, deps
       const intent = args["intent"];
       if (typeof intent !== "string" || intent.trim().length < 2 || intent.length > 2000) return text({ error: "intent: string 2..2000 chars" }, true);
       const fields = args["entityFields"];
-      if (fields !== undefined && (!Array.isArray(fields) || !fields.every((f: unknown) => typeof f === "string"))) return text({ error: "entityFields: string[]" }, true);
+      if (fields !== undefined && (!Array.isArray(fields) || !fields.every((f: unknown) => typeof f === "string"))) return text({
+        error: "entityFields: string[]" }, true);
       const max = args["maxResults"];
       if (max !== undefined && (typeof max !== "number" || !Number.isInteger(max))) return text({ error: "maxResults: integer 1..3" }, true);
-      const answer = queryBank(deps.catalog, { intent, ...(Array.isArray(fields) ? { entityFields: fields.filter((f: unknown): f is string => typeof f === "string") } : {}), ...(typeof max === "number" ? { maxResults: max } : {}) });
+      const answer = queryBank(deps.catalog, { intent, ...(Array.isArray(fields) ? { entityFields: fields.filter((f: unknown): f is string =>
+        typeof f === "string") } : {}), ...(typeof max === "number" ? { maxResults: max } : {}) });
       return { content: [{ type: "text", text: answer.text }] };
     }
     case "ui_bank_validate_spec": {

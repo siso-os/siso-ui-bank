@@ -45,7 +45,8 @@ export function parseLooks(v: unknown): readonly HubLook[] {
     return {
       id: r["i"], name: r["n"], dark: r["d"] === 1, canvas: hex("c"), ink: hex("t"), fill: hex("p"), surface: hex("s"), raised: hex("u"), line: hex("b"),
       card: Math.max(0, Math.round(num(r["r"], 8))), control: Math.max(0, Math.round(num(r["k"], 8))),
-      head: FONT[String(r["f"] ?? "")] ?? SANS, body: FONT[String(r["g"] ?? "")] ?? SANS,
+      head: typeof r["f"] === "string" ? (FONT[r["f"]] ?? SANS) : SANS,
+      body: typeof r["g"] === "string" ? (FONT[r["g"]] ?? SANS) : SANS,
       weight: num(r["w"], 600), tracking: num(r["l"], 0), one: typeof r["one"] === "string" ? r["one"] : "",
     };
   });

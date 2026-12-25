@@ -46,7 +46,8 @@ export function cull(entries: readonly Entry[]): Entry[] {
   const elites = new Map<string, Entry>();
   for (const entry of ranked) {
     const { polarity, density, radius } = entry.brand;
-    const cell = [polarity, density, radius].join("/");
+    const rad = typeof radius === "string" ? radius : `${radius.control}:${radius.card}`;
+    const cell = [polarity, density, rad].join("/");
     if (!elites.has(cell)) elites.set(cell, entry);
   }
   const winners = new Set(elites.values());
@@ -94,7 +95,8 @@ export function swiss(ids: readonly string[], history: readonly (readonly string
 /** siso-judge-calibrate PairsFile. Compare exact rational kappa to 9/10 before presentation rounding. */
 export function validateCalibration(input: unknown) {
   if (!isRecord(input) || typeof input["judgeModel"] !== "string" || !input["judgeModel"].trim() ||
-      typeof input["promptHash"] !== "string" || !input["promptHash"].trim() || !isList(input["pairs"])) throw new Error("Missing judgeModel, promptHash or pairs");
+      typeof input["promptHash"] !== "string" || !input["promptHash"].trim() ||
+        !isList(input["pairs"])) throw new Error("Missing judgeModel, promptHash or pairs");
   let calibrationMode = "human-direct";
   if ("calibrationMode" in input) {
     if (typeof input["calibrationMode"] !== "string" || !input["calibrationMode"].trim()) throw new Error("Invalid calibrationMode");
@@ -136,6 +138,7 @@ export function renderRound(matches: readonly Match[], pages: Readonly<Record<st
   }));
   return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>Cold Living</title><style>body{font:16px system-ui;margin:1rem}label{padding:.4rem;cursor:pointer}input:checked+label{font-weight:700}' +
-    'iframe{display:none;position:absolute;inset:100% 0 auto;width:100%;height:80vh;border:0}main{position:relative;line-height:2.4}input:checked+label+iframe{display:block}</style>' +
+    'iframe{display:none;position:absolute;inset:100% 0 auto;width:100%;height:80vh;border:0}main{position:relative;line-height:2.4}input:' +
+      'checked+label+iframe{display:block}</style>' +
     '<main>Review each screen alone before choosing a winner.<br>' + frames.join("\n") + '</main></html>\n';
 }

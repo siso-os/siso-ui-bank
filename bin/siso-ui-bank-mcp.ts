@@ -62,7 +62,8 @@ async function cli(args: readonly string[]): Promise<number> {
   };
   if (args.includes("--query")) {
     const max = flag(args, "--max");
-    return run("ui_bank_query", { intent: flag(args, "--query") ?? "", ...(fields ? { entityFields: fields } : {}), ...(max ? { maxResults: Number(max) } : {}) });
+    return run("ui_bank_query", { intent: flag(args, "--query") ?? "", ...(fields ? { entityFields: fields } : {}), ...(max ? {
+      maxResults: Number(max) } : {}) });
   }
   if (args.includes("--spec-template")) {
     const spec = specTemplate(deps.catalog, flag(args, "--spec-template") ?? "", flag(args, "--entity") ?? "record", fields);
