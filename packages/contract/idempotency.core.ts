@@ -13,7 +13,7 @@ export function canonicalJson(value: Canonicalisable): string {
   }
   if (typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
   if (isList(value)) return `[${value.map((v) => canonicalJson(v)).join(",")}]`;
-  const keys = Object.keys(value).sort();
+  const keys = Object.keys(value).toSorted();
   const parts: string[] = [];
   for (const k of keys) {
     const v = value[k];

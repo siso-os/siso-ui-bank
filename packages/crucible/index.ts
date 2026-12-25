@@ -1,6 +1,6 @@
 // Door: the real-Chrome crucible's pure half (viewports, in-page probe, AX reading, judgement, sealed receipt).
 // The browser driver lives in bin/ (bin/cdp.ts + bin/run-crucible.ts): I/O never enters a package.
-export { VIEWPORTS, THEMES, isTheme, cap, CONTRAST_JS, INTERACTIVE_SELECTOR, measureExpression, readMeasure, horizontalOverflow, missingAxLabels, judge, CRUCIBLE_SCHEMA, buildReceipt, verifyReceipt, pageStem } from "./crucible.core.ts";
+export { VIEWPORTS, THEMES, isTheme, cap, CONTRAST_JS, contrastRatio, parseColor, INTERACTIVE_SELECTOR, measureExpression, readMeasure, horizontalOverflow, missingAxLabels, judge, CRUCIBLE_SCHEMA, buildReceipt, verifyReceipt, pageStem } from "./crucible.core.ts";
 export type { ViewportName, Viewport, Theme, PageMetrics, PageEvidence, PageRun, JudgedRun, RawMeasure, CrucibleReceipt } from "./crucible.core.ts";
 export { verticalRails, inkBalance, lintMicrocopy } from "./craft.core.ts";
 export type { InkBox, Balance, CraftMetrics, CraftEvidence } from "./craft.core.ts";

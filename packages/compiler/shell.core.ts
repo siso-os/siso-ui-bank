@@ -1,7 +1,7 @@
 // The shell: where an app keeps its menu. Six of them, chosen with one word in brand.json: { "look": "stripe", "shell": "rail" }.
 // The page is the same in each; a shell is only styles, held by data-shell on <html>. `sidebar` is what the base stylesheet
 // draws, so it has none of its own. A live preview carries all six, so it can change shell while you watch.
-import { DnaError } from "../dna/index.ts";
+import { DnaError } from "../dna/core/dna.api.ts";
 import { isRecord } from "../contract/index.ts";
 
 export const SHELL_IDS = ["sidebar", "inset", "rail", "topbar", "tabs", "dock"] as const;
@@ -75,7 +75,7 @@ ${PHONE} {
 & .ui-shell { padding-bottom: 96px; }
 & .ui-rail { position: static; height: auto; width: 100%; max-width: 1120px; margin: 0 auto; padding: var(--ui-space-4) var(--ui-gutter) 0; background: transparent; border: 0; }
 & .ui-app { padding: 0; }
-& .ui-nav { position: fixed; left: 50%; bottom: 16px; z-index: 20; display: flex; flex-wrap: nowrap; gap: 2px; width: max-content; max-width: calc(100vw - 24px); margin: 0; padding: 6px; transform: translateX(-50%); background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: calc(var(--ui-radius-control) + 6px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.18); }
+& .ui-nav { position: fixed; left: 50%; bottom: 16px; z-index: 20; display: flex; flex-wrap: nowrap; gap: 2px; width: max-content; max-width: calc(100vw - 24px); margin: 0; padding: 6px; transform: translateX(-50%); background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: calc(var(--ui-radius-control) + 6px); box-shadow: var(--ui-shadow-dock); }
 & .ui-nav a { position: relative; min-height: 44px; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-control); white-space: nowrap; }
 & .ui-bar { width: 100%; max-width: 1120px; margin: 0 auto; border-bottom: 0; }
 & .ui-main { max-width: 1120px; margin: 0 auto; }

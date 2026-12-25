@@ -1,6 +1,6 @@
 // Validates a screen spec with the REAL compiler: parseEdg + validateScreen (packages/compiler), the same
 // fail-closed checks `build:examples` runs. Never throws for bad input: every issue comes back with its path.
-import { ScreenSpecError, parseEdg, validateScreen } from "../compiler/index.ts";
+import { ScreenSpecError, parseEdg, validateScreen } from "../compiler/core/compiler.api.ts";
 import type { Issue } from "../compiler/index.ts";
 
 export const MAX_ERRORS = 20;

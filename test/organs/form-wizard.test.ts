@@ -29,7 +29,7 @@ describe("form-wizard: step validation", () => {
   it("next is blocked until the current step is valid", () => {
     const blocked = run(s0, { type: "next" });
     assert.equal(blocked.index, 0);
-    assert.deepEqual(Object.keys(blocked.errors).sort(), ["email", "name"]);
+    assert.deepEqual(Object.keys(blocked.errors).toSorted(), ["email", "name"]);
     const badEmail = run(s0, input("name", "Ada"), input("email", "nope"), { type: "next" });
     assert.equal(badEmail.index, 0);
     assert.match(badEmail.errors["email"] ?? "", /email address/);

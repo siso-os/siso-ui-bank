@@ -56,7 +56,7 @@ function sample(raw: unknown) {
 }
 
 const median = (values: (number | undefined)[], fallback: number): number => {
-  const sorted = values.filter((n): n is number => n !== undefined).sort((a, b) => a - b);
+  const sorted = values.filter((n): n is number => n !== undefined).toSorted((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] ?? fallback;
 };
 
@@ -66,7 +66,7 @@ function clusters(paints: Paint[]): Paint[] {
   for (const { hex, weight } of paints) weights.set(hex, (weights.get(hex) ?? 0) + weight);
   const byWeight = (a: Paint, b: Paint): number => b.weight - a.weight || (a.hex < b.hex ? -1 : 1);
   const groups: Paint[] = [];
-  for (const paint of [...weights].map(([hex, weight]) => ({ hex, weight })).sort(byWeight)) {
+  for (const paint of [...weights].map(([hex, weight]) => ({ hex, weight })).toSorted(byWeight)) {
     const a = toOklch(paint.hex);
     const near = groups.find(({ hex }) => {
       const b = toOklch(hex);
@@ -75,14 +75,14 @@ function clusters(paints: Paint[]): Paint[] {
     if (near) near.weight += paint.weight;
     else groups.push(paint);
   }
-  return groups.sort(byWeight);
+  return groups.toSorted(byWeight);
 }
 
 type Sample = ReturnType<typeof sample>;
 function fitScale(samples: Sample[]): BrandDnaSpec["typeScale"] {
   const body = samples.filter((s) => /^(body|p|td|span|main)$/.test(s.tag));
   const basePx = Math.max(12, Math.min(20, Math.round(median(body.map((s) => s.size), median(samples.map((s) => s.size), 16)))));
-  const sizes = [...new Set(samples.flatMap((s) => s.size && s.size > basePx ? [s.size] : []))].sort((a, b) => a - b);
+  const sizes = [...new Set(samples.flatMap((s) => s.size && s.size > basePx ? [s.size] : []))].toSorted((a, b) => a - b);
   // Least squares on log sizes, with the body intercept fixed.
   const error = (ratio: keyof typeof RATIO): number => {
     const [num, den] = RATIO[ratio];
@@ -109,8 +109,8 @@ export function extractDna(input: unknown): Extraction {
   const interactive = [...palette(controls, "bg"), ...palette(controls, "fg")];
   const candidates = interactive.length ? interactive : [...backgrounds, ...palette(planes, "fg")];
   const accent = candidates.filter((p) => p.hex !== ink && p.hex !== canvas && toOklch(p.hex).c > 0.025)
-    .sort((a, b) => toOklch(b.hex).c - toOklch(a.hex).c)[0]?.hex ?? base.seeds.accent;
-  const heading = samples.filter((s) => /^h[1-6]$/.test(s.tag)).sort((a, b) => (b.size ?? 0) - (a.size ?? 0))[0];
+    .toSorted((a, b) => toOklch(b.hex).c - toOklch(a.hex).c)[0]?.hex ?? base.seeds.accent;
+  const heading = samples.filter((s) => /^h[1-6]$/.test(s.tag)).toSorted((a, b) => (b.size ?? 0) - (a.size ?? 0))[0];
   const radius = median(samples.map((s) => s.radius).filter((n) => n !== 0), 0);
   const height = median(controls.map((s) => s.height), median(samples.filter((s) => s.tag === "tr").map((s) => s.height), 40));
   const duration = median(samples.flatMap((s) => s.durations).filter((ms) => ms > 0), 0);

@@ -13,7 +13,7 @@ import { exampleDirs, readGenome } from "../bin/genome.ts";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const run = promisify(execFile);
 const agency = (): GenomeFiles => readGenome(join(ROOT, "examples", "agency-ops"));
-const codes = (files: GenomeFiles): GenomeIssueCode[] => [...new Set(checkGenome(files).issues.map((i) => i.code))].sort();
+const codes = (files: GenomeFiles): GenomeIssueCode[] => [...new Set(checkGenome(files).issues.map((i) => i.code))].toSorted();
 const relock = (files: GenomeFiles): GenomeFiles => ({ ...files, "genome.lock": lockGenome(files) });
 const editJson = (files: GenomeFiles, name: string, edit: (v: Record<string, unknown>) => void): GenomeFiles => {
   const v: unknown = JSON.parse(files[name] ?? "{}");
@@ -271,7 +271,7 @@ describe("siso.modules/2: store block pins and backward compatibility", () => {
     // Reordering modules produces identical report.blocks.
     const reversed = editJson(v2Agency(), "modules.json", (m) => {
       const mods = m["modules"];
-      if (Array.isArray(mods)) m["modules"] = [...mods].reverse();
+      if (Array.isArray(mods)) m["modules"] = mods.toReversed();
     });
     assert.deepEqual(checkGenome(reversed).blocks, r.blocks);
 

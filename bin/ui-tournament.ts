@@ -13,8 +13,8 @@ const read = (path: string): unknown => parseJson(readFileSync(path, "utf8"), pa
 const edg = parseEdg(read(join(app, "edg.json")));
 const raw = read(screen);
 const spec = parseScreenSpec(raw);
-const brand = read(join(app, "brand.json"));
-const base = isRecord(brand) && isPresetId(brand["preset"]) ? presetSpec(brand["preset"]) : parseBrandDna(brand);
+const rawBrand = read(join(app, "brand.json"));
+const base = isRecord(rawBrand) && isPresetId(rawBrand["preset"]) ? presetSpec(rawBrand["preset"]) : parseBrandDna(rawBrand);
 const dataPath = join(app, "data.json");
 const data = existsSync(dataPath) ? parseDataset(read(dataPath), edg) : {};
 const calibration = pairs ? validateCalibration(read(pairs)) : null;

@@ -41,7 +41,7 @@ describe("approval-queue: decisions", () => {
     assert.deepEqual(counts(s), { total: 3, pending: 1, approved: 1, rejected: 1 });
   });
   it("decisions carry deterministic Idempotency-Keys and typed requests", () => {
-    const a = run(s0, { type: "reject", itemId: "q2", reason: "dup" + "e" }).decisions[0];
+    const a = run(s0, { type: "reject", itemId: "q2", reason: "dupe" }).decisions[0];
     const b = run(s0, { type: "reject", itemId: "q2", reason: "dupe" }).decisions[0];
     const c = run(s0, { type: "reject", itemId: "q2", reason: "other" }).decisions[0];
     assert.ok(a !== undefined && b !== undefined && c !== undefined);

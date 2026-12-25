@@ -1,7 +1,7 @@
 /** Count distinct vertical guides, anchored at the first edge so a chain of near hits cannot hide drift. */
 export function verticalRails(left: readonly number[]): number {
   let anchor = -Infinity, count = 0;
-  for (const x of [...left].sort((a, b) => a - b)) {
+  for (const x of left.toSorted((a, b) => a - b)) {
     if (x - anchor > 2) { anchor = x; count++; }
   }
   return count;

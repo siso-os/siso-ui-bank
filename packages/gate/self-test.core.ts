@@ -1,4 +1,5 @@
 // Pure planted-defect negative controls and siso.cast-abi/1 metadata for siso-ui-gate.
+import samples from "./self-test.json" with { type: "json" };
 import { scanSource } from "./ui-bank-gate.core.ts";
 import type { RuleId } from "./ui-bank-gate.core.ts";
 
@@ -41,19 +42,22 @@ export const UI_GATE_CAST_SCHEMA = {
   costUsd: 0,
 } as const;
 
-// Assembled via joins so self-scanning packages/ with siso-ui-gate stays at zero false positives.
+// Keep sample markup in data so a scan of the gate itself finds no planted defects.
+const planted = (id: keyof typeof samples, expectedRule: RuleId, file: string): GateSelfTestCase =>
+  ({ id, expectedRule, file, source: samples[id] });
+
 const PLANTED_DEFECTS: readonly GateSelfTestCase[] = [
-  { id: "float-money", expectedRule: "UIB-03", file: "views/payout.tsx", source: "export const row = () => `$${amount" + ".toFixed(2)}`;" },
-  { id: "zero-scale", expectedRule: "UIB-16", file: "views/pop.css", source: ".pop { transform: " + "scale(" + "0); }" },
-  { id: "slop-gradient", expectedRule: "UIB-20", file: "views/hero.tsx", source: '<div className="from-' + 'indigo-500 to-' + 'pink-500" />' },
-  { id: "slop-copy", expectedRule: "UIB-24", file: "views/copy.tsx", source: "<p>Lor" + "em ips" + "um dol" + "or sit am" + "et</p>" },
-  { id: "viewport-100vh", expectedRule: "UIB-26", file: "views/shell.css", source: ".shell { hei" + "ght: 100" + "vh; }" },
-  { id: "positive-tabindex", expectedRule: "UIB-27", file: "views/nav.tsx", source: "<button tab" + "Index={3}>Next</button>" },
-  { id: "missing-img-alt", expectedRule: "UIB-28", file: "views/avatar.tsx", source: "<i" + 'mg src="/avatar.png" />' },
-  { id: "unlabelled-icon-btn", expectedRule: "UIB-28", file: "views/close.tsx", source: "<but" + "ton><s" + "vg><path d='M0 0' /></s" + "vg></but" + "ton>" },
-  { id: "raw-html-xss", expectedRule: "UIB-29", file: "views/bio.tsx", source: "<div dangerously" + "SetInnerHTML={{ __html: bio }} />" },
-  { id: "unsafe-blank-link", expectedRule: "UIB-30", file: "views/ext.tsx", source: "<" + 'a href="https://example.com" tar' + 'get="_blank">Docs</a>' },
-  { id: "scaffold-copy", expectedRule: "UIB-31", file: "views/preview.html", source: "<article><p>Con" + "cept sec" + "tion. Fi" + "nal co" + "py co" + "mes fr" + "om client facts.</p></article>" },
+  planted("float-money", "UIB-03", "views/payout.tsx"),
+  planted("zero-scale", "UIB-16", "views/pop.css"),
+  planted("slop-gradient", "UIB-20", "views/hero.tsx"),
+  planted("slop-copy", "UIB-24", "views/copy.tsx"),
+  planted("viewport-100vh", "UIB-26", "views/shell.css"),
+  planted("positive-tabindex", "UIB-27", "views/nav.tsx"),
+  planted("missing-img-alt", "UIB-28", "views/avatar.tsx"),
+  planted("unlabelled-icon-btn", "UIB-28", "views/close.tsx"),
+  planted("raw-html-xss", "UIB-29", "views/bio.tsx"),
+  planted("unsafe-blank-link", "UIB-30", "views/ext.tsx"),
+  planted("scaffold-copy", "UIB-31", "views/preview.html"),
 ];
 
 const CLEAN_CONTROL = {

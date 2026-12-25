@@ -1,5 +1,5 @@
 import { escapeHtml, isList, isRecord } from "../contract/index.ts";
-import { DENSITIES, ELEVATIONS, POLARITIES, RADII, SCALE_RATIOS, presetSpec } from "../dna/index.ts";
+import { DENSITIES, ELEVATIONS, POLARITIES, RADII, SCALE_RATIOS, presetSpec } from "../dna/core/dna.api.ts";
 import type { BrandDnaSpec } from "../dna/index.ts";
 import type { JudgedRun } from "./crucible.core.ts";
 
@@ -31,14 +31,16 @@ export function scoreRuns(runs: readonly JudgedRun[]): number | null {
     if (m.verticalRails === undefined || m.inkRatio === undefined || m.quadrantBalance === undefined ||
         m.apcaFailures !== 0 || m.tabularFailures !== 0 || m.copyFailures !== 0) return null;
     const ink = Math.max(0, 0.08 - m.inkRatio, m.inkRatio - 0.55);
-    penalty += 10 * m.verticalRails + Math.round(1000 * ink) + Math.round(10 * Math.max(0, m.quadrantBalance - 3.5));
+    const quadrantRatio = m.quadrantBalance;
+    const excess = Math.max(0, quadrantRatio - 3.5);
+    penalty += 10 * m.verticalRails + Math.round(1000 * ink) + Math.round(10 * excess);
   }
   return 10000 - Math.round(penalty / runs.length);
 }
 
 /** Archive the best in each polarity × density × corner niche. Refill from runners-up if needed. */
 export function cull(entries: readonly Entry[]): Entry[] {
-  const ranked = [...entries].sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
+  const ranked = entries.toSorted((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
   if (new Set(entries.map((v) => v.id)).size !== entries.length || entries.some((v) => !Number.isFinite(v.score))) throw new Error("Invalid entries");
   if (entries.length < 8) throw new Error("Fewer than eight eligible variants");
   const elites = new Map<string, Entry>();
@@ -70,7 +72,7 @@ export function swiss(ids: readonly string[], history: readonly (readonly string
     }
     return best;
   }
-  const standings = (): string[] => [...ids].sort((a, b) => score(b) - score(a));
+  const standings = (): string[] => ids.toSorted((a, b) => score(b) - score(a));
   const next = (): Match[] => {
     const result = pair(standings());
     if (!result) throw new Error("No Swiss pairing");

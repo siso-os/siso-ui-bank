@@ -1,7 +1,7 @@
 // The script that makes a preview page answer: filters filter, a record opens, a form checks itself, a decision counts.
 // It reads only the data-* hooks the organs already write, keeps the organs' own rules and messages, and never calls a server.
 // `compileScreenToHtml(…, { live: true })` adds it. Without that a page has no script, which is what the crucible judges.
-import { MIN_REASON } from "../organs/index.ts";
+import { MIN_REASON } from "../organs/core/organs.api.ts";
 
 export const LIVE_CSS = `.ui-toast { position: fixed; left: 50%; bottom: 20px; z-index: 60; max-width: calc(100vw - 32px); padding: var(--ui-space-2) var(--ui-space-4); transform: translateX(-50%); border-radius: min(var(--ui-radius-control), 14px); background: var(--ui-ink); color: var(--ui-canvas); font-weight: 500; animation: ui-toast var(--ui-duration) var(--ui-easing); }
 @keyframes ui-toast { from { opacity: 0; transform: translate(-50%, 8px); } }
@@ -51,7 +51,7 @@ export const LIVE_JS = `(() => {
         seen.set(key, b);
       }
       const most = [...seen.values()].flatMap((b) => [b.inflow, -b.outflow]).reduce((a, b) => (b > a ? b : a), 0n);
-      body.replaceChildren(...[...seen].sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, b]) => {
+      body.replaceChildren(...[...seen].toSorted(([a], [b]) => (a < b ? -1 : 1)).map(([key, b]) => {
         const tr = document.createElement("tr"), th = document.createElement("th");
         th.scope = "row"; th.textContent = when(key);
         tr.append(th, bar(td(money(b.inflow)), "In", b.inflow, most), bar(td(money(b.outflow)), "Out", b.outflow, most), td(money(b.net), tone(b.net)), td(String(b.count)));
@@ -91,7 +91,7 @@ export const LIVE_JS = `(() => {
     const draw = () => {
       const q = one("[data-search]").value.trim().toLowerCase(), picks = all("[data-filter]").filter((s) => s.value);
       let n = 0;
-      for (const r of [...first].sort(by)) {
+      for (const r of first.toSorted(by)) {
         r.hidden = !(!q || [...r.cells].some((c) => (c.dataset.plain + " " + c.textContent).toLowerCase().includes(q))) || !picks.every((s) => cells(r, s.dataset.filter).dataset.sortValue === s.value);
         if (!r.hidden) n += 1;
         body.append(r);

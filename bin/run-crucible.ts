@@ -42,15 +42,25 @@ const TYPES: Readonly<Record<string, string>> = {
 /** Static loopback server rooted at `dir`; refuses anything that resolves outside it. */
 export async function serveDir(dir: string): Promise<{ origin: string; close: () => Promise<void> }> {
   const root = resolve(dir);
-  const server: Server = createServer((req, res) => {
-    const path = decodeURIComponent(new URL(req.url ?? "/", "http://127.0.0.1").pathname);
+  const server: Server = createServer(async (req, res) => {
+    let path: string;
+    try {
+      path = decodeURIComponent(new URL(req.url ?? "/", "http://127.0.0.1").pathname);
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
     const file = resolve(root, `.${path}`);
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     if (path === "/favicon.ico") { res.writeHead(204).end(); return; }
-    readFile(file).then(
-      (body) => { res.writeHead(200, { "content-type": TYPES[extname(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-store" }).end(body); },
-      () => { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); },
-    );
+    let body: Buffer;
+    try {
+      body = await readFile(file);
+    } catch {
+      res.writeHead(404, { "content-type": "text/plain" }).end("not found");
+      return;
+    }
+    res.writeHead(200, { "content-type": TYPES[extname(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-store" }).end(body);
   });
   await new Promise<void>((done) => { server.listen(0, "127.0.0.1", done); });
   const address = server.address();
@@ -62,7 +72,7 @@ export async function listHtml(dir: string): Promise<string[]> {
   const out: string[] = [];
   const walk = async (current: string): Promise<void> => {
     const entries = await readdir(current, { withFileTypes: true });
-    for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    for (const entry of entries.toSorted((a, b) => (a.name < b.name ? -1 : 1))) {
       if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
       const full = join(current, entry.name);
       if (entry.isDirectory()) await walk(full);
@@ -244,7 +254,7 @@ export async function buildCruciblePages(dir: string): Promise<string[]> {
     const app = compileApp({ edg: read("edg.json"), brand: { preset: dna }, data: read("data.json"), title: `${dna} showcase`, screens: SHOWCASE_SCREENS.map((s) => read(`screens/${s}.spec.json`)) });
     await emit(`showcase-${dna}`, app.files);
   }
-  return pages.sort();
+  return pages.toSorted();
 }
 
 /** The controls: planted defects must fail on every axis, the clean page must pass. Returns problems. */
@@ -333,7 +343,7 @@ async function main(argv: readonly string[] = []): Promise<number> {
   if (args[0] === "--verify") {
     const file = args[1];
     if (file === undefined || args.length !== 2) throw new Error("USAGE: --verify <crucible-receipt.json> [--require-hmac]");
-    const check = checkReceipt(JSON.parse(await readFile(file, "utf8")), key, requireHmac);
+    const check = checkReceipt(parseJson(await readFile(file, "utf8"), file), key, requireHmac);
     process.stdout.write(`crucible verify: ${check.ok ? "OK" : "FAIL"} ${check.alg}: ${check.reason}\n`);
     return check.ok ? 0 : 1;
   }
@@ -364,8 +374,10 @@ async function main(argv: readonly string[] = []): Promise<number> {
 }
 
 if (import.meta.main === true) {
-  main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error: unknown) => {
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
     process.stderr.write(`run-crucible: ${error instanceof Error ? error.stack ?? error.message : String(error)}\n`);
     process.exitCode = 2;
-  });
+  }
 }

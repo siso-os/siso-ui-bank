@@ -11,7 +11,7 @@ export const BORDERS = ["hairline", "solid", "none"] as const;
 export const ELEVATIONS = ["flat", "soft", "deep"] as const;
 export const MOTIONS = ["snappy", "smooth", "still"] as const;
 export const SCALE_RATIOS = ["minor-third", "major-third", "perfect-fourth", "golden"] as const;
-export const TRACKINGS = ["tight", "normal", "wide"] as const;
+const TRACKINGS = ["tight", "normal", "wide"] as const;
 
 export type Polarity = (typeof POLARITIES)[number];
 export type Density = (typeof DENSITIES)[number];

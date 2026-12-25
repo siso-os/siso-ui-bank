@@ -1,6 +1,6 @@
 // ledger-money-view core: signed integer minor units only. Rollups, status filters and the double-entry
 // reconciliation delta are all bigint sums; no float is created anywhere.
-import { isIsoDate, periodOf, sumMinor, toMinor } from "../../contract/index.ts";
+import { assertNever, isIsoDate, periodOf, sumMinor, toMinor } from "../../contract/index.ts";
 import type { CurrencyCode, FieldDef, MinorUnits, Row } from "../../contract/index.ts";
 
 export type Period = "day" | "month" | "year";
@@ -58,6 +58,7 @@ export function reduceLedger(s: LedgerState, e: LedgerEvent): LedgerState {
       return { ...s, statuses: [] };
     case "period":
       return { ...s, period: e.period };
+    default: return assertNever(e);
   }
 }
 
@@ -69,7 +70,7 @@ export function visibleEntries(s: LedgerState): Row[] {
   return s.rows
     .filter((r) => s.statuses.length === 0 || s.statuses.includes(String(r.values[key] ?? "")))
     .map((row, i) => ({ row, i }))
-    .sort((a, b) => {
+    .toSorted((a, b) => {
       const da = String(a.row.values[dateKey] ?? ""), db = String(b.row.values[dateKey] ?? "");
       return da === db ? a.i - b.i : da < db ? 1 : -1;
     })
@@ -94,7 +95,7 @@ export function rollup(s: LedgerState): Rollup[] {
     buckets.set(key, b);
   }
   return [...buckets.entries()]
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([period, b]) => ({ period, inflow: b.inflow as MinorUnits, outflow: b.outflow as MinorUnits, net: (b.inflow + b.outflow) as MinorUnits, count: b.count }));
 }
 
@@ -118,7 +119,7 @@ export function reconcile(s: LedgerState): Reconciliation {
     const id = String(r.values[txn.key] ?? "");
     groups.set(id, (groups.get(id) ?? 0n) + amountOf(s, r));
   }
-  const unbalanced = [...groups.entries()].filter(([, d]) => d !== 0n).sort(([a], [b]) => (a < b ? -1 : 1)).map(([t, d]) => ({ txn: t, delta: d as MinorUnits }));
+  const unbalanced = [...groups.entries()].filter(([, d]) => d !== 0n).toSorted(([a], [b]) => (a < b ? -1 : 1)).map(([t, d]) => ({ txn: t, delta: d as MinorUnits }));
   return { total, delta: total, balanced: unbalanced.length === 0 && total === 0n, unbalanced };
 }
 

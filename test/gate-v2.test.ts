@@ -1,4 +1,6 @@
 import { test } from "node:test";
+import { join } from "node:path";
+import { gateFixtures } from "../test-support/gate-fixtures.ts";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { EXAMPLE_APPS, loadExample } from "../bin/build-examples.ts";
 import { execFileSync } from "node:child_process";
@@ -119,7 +121,7 @@ test("the craft gate passes project sources and compiled examples, including Age
   assert.ok(files.length > 40, String(files.length));
   for (const dir of ["packages/organs/", "packages/dna/", "packages/compiler/"]) assert.ok(files.some((f) => f.startsWith(dir)), dir);
   for (const file of files) {
-    const hits = scanSource(file, readFileSync(root + file, "utf8")).findings.filter((f) => checked.has(f.rule));
+    const hits = scanSource(file, readFileSync(root + file, "utf8")).findings.filter((f) => file.startsWith("packages/") || checked.has(f.rule));
     assert.deepEqual(hits.map((f) => f.rule + "@" + f.line + " " + f.message), [], file);
   }
   assert.equal(EXAMPLE_APPS.length, 3);
@@ -203,7 +205,7 @@ test("siso-ui-gate exposes siso.cast-abi/1 --schema and fail-closed --self-test"
 });
 
 test("siso-ui-gate supports optional --theme light|dark while preserving backwards-compatible JSON output", () => {
-  const cleanFile = "packages/gate/fixtures/clean-organ-usage.tsx";
+  const cleanFile = join(gateFixtures(), "clean-organ-usage.tsx");
   const withoutTheme: unknown = JSON.parse(execFileSync(process.execPath, ["bin/siso-ui-gate.ts", cleanFile, "--json"], { encoding: "utf8" }));
   assert.equal(typeof withoutTheme === "object" && withoutTheme !== null && "theme" in withoutTheme, false, "omitting --theme keeps legacy JSON keys unchanged");
 
@@ -221,11 +223,11 @@ test("siso-ui-gate supports optional --theme light|dark while preserving backwar
 });
 
 test("UIB-29 and UIB-30 catch raw HTML XSS sinks and unsafe target=_blank without false positives", () => {
-  assert.ok(scanSource("views/a.tsx", "<div dangerously" + "SetInnerHTML={{ __html: x }} />").findings.some((f) => f.rule === "UIB-29"));
-  assert.ok(scanSource("views/dom.ts", "el.inner" + "HTML = userHtml;").findings.some((f) => f.rule === "UIB-29"));
+  assert.ok(scanSource("views/a.tsx", "<div dangerouslySetInnerHTML={{ __html: x }} />").findings.some((f) => f.rule === "UIB-29"));
+  assert.ok(scanSource("views/dom.ts", "el.innerHTML = userHtml;").findings.some((f) => f.rule === "UIB-29"));
   assert.ok(scanSource("views/b.tsx", '<a href="https://example.com" target="_blank">Open</a>').findings.some((f) => f.rule === "UIB-30"));
   assert.deepEqual(scanSource("views/c.tsx", '<a href="https://example.com" target="_blank" rel="noopener noreferrer">Open</a>').findings, []);
-  const hatched29 = scanSource("views/d.tsx", "// ui-bank-exception: gap-xss UIB-29 sanitized markdown\n<div dangerously" + "SetInnerHTML={{ __html: clean }} />");
+  const hatched29 = scanSource("views/d.tsx", "// ui-bank-exception: gap-xss UIB-29 sanitized markdown\n<div dangerouslySetInnerHTML={{ __html: clean }} />");
   assert.deepEqual(hatched29.findings, []);
   assert.equal(hatched29.exceptions[0]?.suppressed[0]?.rule, "UIB-29");
   const hatched30 = scanSource("views/e.tsx", '// ui-bank-exception: gap-link UIB-30 oauth popup\n<a href="https://auth.example.com" target="_blank">Auth</a>');
@@ -234,7 +236,7 @@ test("UIB-29 and UIB-30 catch raw HTML XSS sinks and unsafe target=_blank withou
 });
 
 test("UIB-31 catches scaffold placeholder copy and stamped batch HTML template clones without false positives", () => {
-  assert.ok(scanSource("views/preview.html", "<article><p>Con" + "cept sec" + "tion. Fi" + "nal co" + "py co" + "mes fr" + "om verified facts.</p></article>").findings.some((f) => f.rule === "UIB-31"));
+  assert.ok(scanSource("views/preview.html", "<article><p>Concept section. Final copy comes from verified facts.</p></article>").findings.some((f) => f.rule === "UIB-31"));
   assert.deepEqual(scanSource("views/real.html", "<article><h2>Commercial HVAC Retrofits</h2><p>Licensed mechanical crews serving Ohio since 1998.</p></article>").findings, []);
 
   const shell = (brand: string) =>

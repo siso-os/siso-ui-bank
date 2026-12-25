@@ -3,7 +3,7 @@
 //   UIC-01 crowded targets       UIC-02 weak primary/secondary hierarchy
 //   UIC-03 orphaned action rails UIC-04 unscannable text wall
 // Pure: rectangles in, findings out. `layoutExpression` is the in-page collector that feeds these probes.
-import { apcaRgb } from "../dna/index.ts";
+import { apcaRgb } from "../dna/core/dna.api.ts";
 import { CONTRAST_JS, INTERACTIVE_SELECTOR } from "./crucible.core.ts";
 
 export type Rect = { left: number; top: number; right: number; bottom: number };
@@ -25,8 +25,8 @@ export const PRIMARY_AREA_RATIO = 1.25;
 export const RAIL_TOLERANCE_PX = 2;
 /** Bringhurst: 45-75 characters is the comfortable measure; past 90 the eye loses its line. */
 export const MAX_MEASURE_CPL = 90;
-export const MAX_UNBROKEN_LINES = 12;
-export const WALL_MIN_CHARS = 200;
+const MAX_UNBROKEN_LINES = 12;
+const WALL_MIN_CHARS = 200;
 
 const w = (r: Rect): number => r.right - r.left;
 const h = (r: Rect): number => r.bottom - r.top;
@@ -68,7 +68,7 @@ export function weakHierarchy(targets: readonly Target[]): UicFinding[] {
   const groups = new Map<string, Target[]>();
   for (const t of targets) groups.set(t.group, [...(groups.get(t.group) ?? []), t]);
   for (const members of groups.values()) {
-    const primary = members.filter((t) => t.tier === "primary").sort((a, b) => b.emphasis - a.emphasis || area(b) - area(a))[0];
+    const primary = members.filter((t) => t.tier === "primary").toSorted((a, b) => b.emphasis - a.emphasis || area(b) - area(a))[0];
     const rivals = members.filter((t) => t.tier === "secondary");
     if (primary === undefined || rivals.length === 0) continue;
     const emphasis = Math.max(...rivals.map((t) => t.emphasis)), bulk = Math.max(...rivals.map(area));
@@ -81,7 +81,7 @@ export function weakHierarchy(targets: readonly Target[]): UicFinding[] {
 
 /** Anchored clustering: a chain of near hits cannot hide drift. Returns clusters as [anchor, member indexes]. */
 function tracks(keys: readonly number[]): { anchor: number; members: number[] }[] {
-  const order = keys.map((k, i) => ({ k, i })).sort((a, b) => a.k - b.k || a.i - b.i);
+  const order = keys.map((k, i) => ({ k, i })).toSorted((a, b) => a.k - b.k || a.i - b.i);
   const out: { anchor: number; members: number[] }[] = [];
   for (const { k, i } of order) {
     const last = out.at(-1);
@@ -138,7 +138,7 @@ export function textWalls(blocks: readonly TextBlock[]): UicFinding[] {
 /** Every probe, ordered by rule then id so receipts are byte-stable. */
 export function auditLayout(layout: UicLayout): UicFinding[] {
   return [...crowdedTargets(layout.targets), ...weakHierarchy(layout.targets), ...orphanedRails(layout.rails), ...textWalls(layout.blocks)]
-    .sort((a, b) => (a.rule === b.rule ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.rule < b.rule ? -1 : 1));
+    .toSorted((a, b) => (a.rule === b.rule ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.rule < b.rule ? -1 : 1));
 }
 
 /** Narrows what came back from Runtime.evaluate; anything malformed throws instead of passing. */

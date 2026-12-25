@@ -22,6 +22,15 @@ const METRICS: readonly MetricInput[] = [
 ];
 
 describe("kpi-telemetry-strip: core", () => {
+  it("rounds four-step tick intervals exactly across decades of arbitrary size", () => {
+    for (const scale of [1n, 10n ** 120n]) {
+      for (const [limit, next] of [[1n, 2n], [2n, 5n], [5n, 10n]] as const) {
+        const span = 4n * limit * scale;
+        assert.equal(chart([0n, span], null).ticks[1]?.value, limit * scale);
+        assert.equal(chart([0n, span + 1n], null).ticks[1]?.value, next * scale);
+      }
+    }
+  });
   const [rev, w, ns] = computeKpis(ROWS, METRICS, "day");
   it("orders by date and measures last vs previous with integer deltas", () => {
     assert.ok(rev !== undefined && w !== undefined && ns !== undefined);

@@ -1,6 +1,6 @@
 // approval-queue core: human-in-the-loop decisions. Reject needs a reason, a one-way door needs an explicit
 // confirmation, and every decision becomes one idempotent command keyed by item, verdict and reason.
-import { idempotencyKey } from "../../contract/index.ts";
+import { assertNever, idempotencyKey } from "../../contract/index.ts";
 import type { Row } from "../../contract/index.ts";
 import { REVERSIBILITY } from "../shared.core.ts";
 import type { Reversibility } from "../shared.core.ts";
@@ -71,6 +71,7 @@ export function reduceQueue(s: ApprovalState, e: ApprovalEvent): ApprovalState {
       if (item.reversibility === "one_way_door") return { ...s, error: { itemId: item.id, message: "One-way-door decisions cannot be reopened." } };
       return { ...s, decisions: s.decisions.filter((d) => d.itemId !== item.id), error: null };
     }
+    default: return assertNever(e);
   }
 }
 
@@ -86,7 +87,7 @@ export type DiffOp = { readonly op: "same" | "add" | "del"; readonly text: strin
 export function diffLines(before: string, after: string): DiffOp[] {
   const a = before === "" ? [] : before.split("\n"), b = after === "" ? [] : after.split("\n");
   const n = a.length, m = b.length;
-  const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  const lcs: number[][] = Array.from({ length: n + 1 }, () => Array.from({ length: m + 1 }, () => 0));
   for (let i = n - 1; i >= 0; i--) {
     const row = lcs[i], below = lcs[i + 1];
     if (row === undefined || below === undefined) continue;

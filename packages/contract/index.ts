@@ -1,4 +1,5 @@
 // Door: the contract every other package builds on (money, text safety, capabilities, idempotency, JSON, dates, fields).
+export { assertNever } from "./exhaustive.core.ts";
 export { MoneyError, MINOR_DIGITS, CURRENCY_SYMBOL, parseCurrency, minorDigits, toMinor, sumMinor, minorToPlain, formatMinor, parseMajorInput, deltaBasisPoints, formatBasisPoints } from "./money.core.ts";
 export type { MinorUnits, CurrencyCode } from "./money.core.ts";
 export { escapeHtml, isSafeLabel, isSlug, SLUG } from "./text.core.ts";

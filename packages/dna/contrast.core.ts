@@ -41,7 +41,7 @@ export function parseHex(v: unknown, path: string): Hex {
   throw new DnaError(`${path}: expected a #rrggbb colour, got ${String(v)}`);
 }
 
-export function rgbOf(hex: Hex): readonly [number, number, number] {
+function rgbOf(hex: Hex): readonly [number, number, number] {
   const n = Number.parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
@@ -141,9 +141,10 @@ export function mixOklch(a: Hex, b: Hex, permille: number): Hex {
 
 /** Signed APCA Lc (SA98G). Self-contained so the Chrome probe uses the same coefficients and clamps. */
 export function apcaRgb(text: readonly [number, number, number], background: readonly [number, number, number]): number {
+  const blackClampExponent = 1414 / 1000; // SA98G blkClmp, exactly 1.414
   const light = ([r, g, b]: readonly [number, number, number]): number => {
     const y = 0.2126729 * (r / 255) ** 2.4 + 0.7151522 * (g / 255) ** 2.4 + 0.072175 * (b / 255) ** 2.4;
-    return y < 0.022 ? y + (0.022 - y) ** 1.414 : y;
+    return y < 0.022 ? y + (0.022 - y) ** blackClampExponent : y;
   };
   const fg = light(text), bg = light(background);
   if (Math.abs(bg - fg) < 0.0005) return 0;

@@ -20,7 +20,7 @@ test("50 unique, compilable variants cover all five axes and eight diverse elite
   assert.deepEqual([0, 1, 2, 3, 4].map((i) => new Set(axes.map((x) => x[i])).size), [2, 3, 4, 3, 4]);
   assert.equal(new Set(ids).size, 8);
   assert.equal(ids[0], "v01");
-  assert.deepEqual(cull(entries), cull([...entries].reverse()));
+  assert.deepEqual(cull(entries), cull(entries.toReversed()));
   assert.throws(() => cull(entries.slice(0, 7)));
 });
 
@@ -35,7 +35,7 @@ test("scoring rejects defects and missing craft measurements, penalises unbalanc
   assert.equal(scoreRuns([run]), 9960);
   assert.equal(scoreRuns([{ ...run, pass: false }]), null);
   assert.equal(scoreRuns([{ ...run, metrics: { ...run.metrics, renderMs: 200 } }]), 9960);
-  assert.ok((scoreRuns([{ ...run, metrics: { ...run.metrics, inkRatio: 0.75, quadrantBalance: 8 } }]) ?? 10000) < 9960);
+  assert.equal(scoreRuns([{ ...run, metrics: { ...run.metrics, inkRatio: 0.75, quadrantBalance: 8 } }]), 9715);
   delete run.metrics.inkRatio;
   assert.equal(scoreRuns([run]), null);
 });
@@ -50,7 +50,7 @@ test("Swiss replay pairs peers, avoids rematches, validates winners and ends aft
     const wins = new Map(bracket.standings.map((r) => [r.id, r.wins]));
     for (const [a, b] of bracket.matches) {
       assert.equal(wins.get(a), wins.get(b));
-      opponents.add([a, b].sort().join("/"));
+      opponents.add([a, b].toSorted().join("/"));
     }
     history.push(bracket.matches.map(([a]) => a));
   }

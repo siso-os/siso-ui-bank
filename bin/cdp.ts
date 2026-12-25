@@ -158,7 +158,7 @@ export async function launchChrome(options: { chromePath?: string; timeoutMs?: n
       await cdp.send("Browser.close").catch((error: unknown) => { process.stderr.write(`crucible: Browser.close: ${String(error)}\n`); });
       cdp.close();
       await new Promise<void>((done) => {
-        if (child.exitCode !== null) return done();
+        if (child.exitCode !== null) { done(); return; }
         const timer = setTimeout(() => { child.kill("SIGKILL"); done(); }, 5_000);
         child.once("exit", () => { clearTimeout(timer); done(); });
       });
