@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { isList, isRecord, parseJson } from "../packages/contract/index.ts";
 import { compileScreenToHtml, parseDataset, parseEdg, parseScreenSpec } from "../packages/compiler/index.ts";
@@ -39,7 +40,11 @@ for (const { id, brand } of candidates) {
   pages[id] = html;
   writeFileSync(join(dir, id + ".html"), html);
 }
-const { runs } = await runPages(dir, candidates.map((v) => v.id + ".html"), join(out, "proof"));
+// 300 page loads, shared by up to four Chromes. Only measured geometry is scored, so the order never changes the result.
+const lanes = Math.min(4, availableParallelism());
+const outcomes = await Promise.all(Array.from({ length: lanes }, (_, lane) => runPages(
+  dir, candidates.filter((_v, i) => i % lanes === lane).map((v) => v.id + ".html"), join(out, "proof", String(lane + 1)))));
+const runs = outcomes.flatMap((o) => o.runs);
 const eligible = candidates.flatMap((v) => {
   const results = runs.filter((r) => r.page === v.id + ".html");
   const score = results.length === VIEWPORTS.length * THEMES.length ? scoreRuns(results) : null;
