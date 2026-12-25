@@ -29,7 +29,8 @@ export const DEALS: readonly Row[] = [
 export const write = (id: string, capability: string, extra: Partial<OrganAction> = {}): OrganAction => ({
   id, label: id.charAt(0).toUpperCase() + id.slice(1), kind: "write", capability: cap(capability), idempotent: true, reversibility: "reversible", ...extra,
 });
-export const read = (id: string, capability: string): OrganAction => ({ id, label: id, kind: "read", capability: cap(capability), idempotent: false, reversibility: "reversible" });
+export const read = (id: string, capability: string): OrganAction => ({ id, label: id, kind: "read", capability: cap(capability), idempotent: false,
+  reversibility: "reversible" });
 
 export function organInput(over: Partial<OrganInput>): OrganInput {
   return {

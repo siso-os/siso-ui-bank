@@ -81,12 +81,22 @@ export function parseCell(f: FieldDef, raw: unknown): CellValue {
       } catch (err) {
         throw new FieldError(`${f.key}: ${err instanceof MoneyError ? err.message : "bad money"}`);
       }
-    case "int":
-      if (typeof raw !== "number" || !Number.isSafeInteger(raw)) throw new FieldError(`${f.key}: not an integer: ${String(raw)}`);
+    case "int": {
+      if (typeof raw !== "number" || !Number.isSafeInteger(raw)) {
+        const shown = typeof raw === "string" || typeof raw === "number" || typeof raw === "boolean" || typeof raw === "bigint"
+          ? String(raw) : JSON.stringify(raw) ?? typeof raw;
+        throw new FieldError(`${f.key}: not an integer: ${shown}`);
+      }
       return raw;
-    case "date":
-      if (!isIsoDate(raw)) throw new FieldError(`${f.key}: not a YYYY-MM-DD date: ${String(raw)}`);
+    }
+    case "date": {
+      if (!isIsoDate(raw)) {
+        const shown = typeof raw === "string" || typeof raw === "number" || typeof raw === "boolean" || typeof raw === "bigint"
+          ? String(raw) : JSON.stringify(raw) ?? typeof raw;
+        throw new FieldError(`${f.key}: not a YYYY-MM-DD date: ${shown}`);
+      }
       return raw;
+    }
     case "enum":
       if (typeof raw !== "string" || !f.values.includes(raw)) throw new FieldError(`${f.key}: not one of ${f.values.join("|")}`);
       return raw;
@@ -105,7 +115,8 @@ export function parseCell(f: FieldDef, raw: unknown): CellValue {
 export function formatCell(f: FieldDef, v: CellValue): string {
   if (v === null || v === "") return "—";
   if (f.kind === "money_minor" && typeof v === "bigint") return formatMinor(v as MinorUnits, currencyOf(f));
-  if (f.kind === "int" && typeof v === "number") return f.unit === "bp" ? formatBasisPoints(BigInt(v)).replace(".00%", "%") : f.unit === "minutes" ? `${v} min` : groupInt(v);
+  if (f.kind === "int" && typeof v === "number") return f.unit === "bp" ? formatBasisPoints(BigInt(v)).replace(".00%",
+    "%") : f.unit === "minutes" ? `${v} min` : groupInt(v);
   if (f.kind === "date" && isIsoDate(v)) return formatIsoDate(v);
   if (f.kind === "boolean") return v === true ? "Yes" : "No";
   if (f.kind === "enum" && typeof v === "string") return titleCase(v);

@@ -19,7 +19,8 @@ export class ScreenSpecError extends Error {
   override readonly name = "ScreenSpecError";
   readonly issues: readonly Issue[];
   constructor(issues: readonly Issue[]) {
-    super(`spec rejected (${issues.length} issue${issues.length === 1 ? "" : "s"}):\n${issues.map((i) => `  [${i.code}] ${i.path}: ${i.message}`).join("\n")}`);
+    super(`spec rejected (${issues.length} issue${issues.length === 1 ? "" : "s"}):\n${issues.map((i) => `  [${i.code}] ${i.path}: ${
+      i.message}`).join("\n")}`);
     this.issues = issues;
   }
 }
@@ -80,9 +81,11 @@ export interface ScreenSpec {
   readonly editable: readonly string[];
   readonly bind: Readonly<Record<string, string>>;
   readonly metrics: readonly MetricSpec[];
-  readonly relations: readonly { readonly id: string; readonly label: string; readonly entity: string; readonly via: string; readonly columns: readonly string[] }[];
+  readonly relations: readonly { readonly id: string; readonly label: string; readonly entity: string; readonly via: string;
+    readonly columns: readonly string[] }[];
   readonly actions: readonly ActionSpec[];
-  readonly escapeSlots: readonly { readonly id: string; readonly region: "header" | "aside" | "footer"; readonly component: string; readonly note: string }[];
+  readonly escapeSlots: readonly { readonly id: string; readonly region: "header" | "aside" | "footer"; readonly component: string;
+    readonly note: string }[];
 }
 
 const MONEY_NAME = /(amount|price|total|cost|fee|balance|money|payout|revenue|salary|wage|budget|deposit|refund|invoice|subtotal|tax|tip)/i;
@@ -101,7 +104,8 @@ function text(v: unknown, path: string, issues: Issues, fallback: string): strin
 }
 
 function slug(v: unknown, path: string, issues: Issues): string {
-  if (!isSlug(v) && !(typeof v === "string" && /^[a-z][A-Za-z0-9]{0,62}$/.test(v))) { issues.add("bad-shape", path, "expected an identifier (lowercase start, letters/digits/dashes)"); return "invalid"; }
+  if (!isSlug(v) && !(typeof v === "string" && /^[a-z][A-Za-z0-9]{0,62}$/.test(v))) { issues.add("bad-shape", path,
+    "expected an identifier (lowercase start, letters/digits/dashes)"); return "invalid"; }
   return v;
 }
 
@@ -142,7 +146,8 @@ function rawField(name: string, dsl: unknown, path: string, issues: Issues): Raw
   if (o("generated") && type !== "uuid" && type !== "timestamptz") issues.add("bad-shape", path, "only uuid and timestamptz fields can be generated");
   if (!o("required") && !o("nullable") && !o("generated") && !o("default")) issues.add("bad-shape", path, "an optional NOT NULL field needs default=...");
   if (o("ref") && (type !== "uuid" || o("generated"))) issues.add("bad-shape", path, "ref needs a non-generated uuid field");
-  for (const k of ["min", "max"]) if (o(k) && !/^-?\d{1,15}$/.test(opts.get(k) ?? "")) issues.add(tag === "minor_money" ? "float-money" : "bad-shape", `${path}.${k}`, "min/max must be integers (minor units for money)");
+  for (const k of ["min", "max"]) if (o(k) && !/^-?\d{1,15}$/.test(opts.get(k) ?? "")) issues.add(tag === "minor_money" ? "float-money" : "bad-shape",
+    `${path}.${k}`, "min/max must be integers (minor units for money)");
   return { name, type, tag, opts };
 }
 
@@ -151,7 +156,8 @@ function toFieldDef(f: RawField, currency: string | undefined, primaryKey: strin
   const big = (k: string): bigint | null => { const v = opt(k); return v !== undefined && /^-?\d{1,15}$/.test(v) ? BigInt(v) : null; };
   const money = f.tag === "minor_money" || MONEY_NAME.test(f.name);
   if (f.type === "float") {
-    issues.add(money ? "float-money" : "unsupported-kind", path, money ? "money is bigint minor_money (integer minor units), never float" : "float is not rendered; use int (scaled integers)");
+    issues.add(money ? "float-money" : "unsupported-kind", path,
+      money ? "money is bigint minor_money (integer minor units), never float" : "float is not rendered; use int (scaled integers)");
     return null;
   }
   const values = (opt("values") ?? "").split("|").filter((v) => v !== "");
@@ -161,12 +167,14 @@ function toFieldDef(f: RawField, currency: string | undefined, primaryKey: strin
   let cur: CurrencyCode | null = null;
   if (f.tag === "minor_money" && (f.type === "bigint" || f.type === "int")) {
     kind = "money_minor";
-    try { cur = parseCurrency(currency); } catch { issues.add("bad-shape", path, "minor_money needs a \"currency\" text field with default=<ISO 4217> in this entity or the graph"); }
+    try { cur = parseCurrency(currency); } catch { issues.add("bad-shape", path,
+      "minor_money needs a \"currency\" text field with default=<ISO 4217> in this entity or the graph"); }
   } else if (f.type === "text" && MONEY_NAME.test(f.name)) {
     issues.add("float-money", path, `"${f.name}" looks like money; declare it as "bigint minor_money"`);
     return null;
   } else {
-    const KINDS: Readonly<Record<string, FieldKind>> = { uuid: opt("ref") === undefined ? "string" : "ref", text: "string", int: "int", bigint: "int", bool: "boolean", timestamptz: "date", enum: "enum" };
+    const KINDS: Readonly<Record<string, FieldKind>> = { uuid: opt("ref") === undefined ? "string" : "ref", text: "string", int: "int", bigint: "int",
+      bool: "boolean", timestamptz: "date", enum: "enum" };
     kind = KINDS[f.type] ?? "string";
   }
   const maxText = f.type === "text" ? Number(opt("max") ?? "0") : 0;
@@ -201,21 +209,27 @@ export function parseEdg(raw: unknown): Edg {
   if (!isRecord(raw)) { issues.add("bad-shape", "edg", "expected an object"); issues.done(); return empty; }
   strictKeys(raw, GRAPH_KEYS, "edg", issues);
   if (raw["edg"] !== 2) issues.add("bad-shape", "edg.edg", "edg must be 2 (Bedrock EDG v2)");
-  const name = typeof raw["name"] === "string" && /^[a-z][a-z0-9-]{0,23}$/.test(raw["name"]) ? raw["name"] : (issues.add("bad-shape", "edg.name", "kebab-case, at most 24 characters"), "");
-  for (const k of ["schema", "tenant"]) if (typeof raw[k] !== "string" || !IDENT.test(String(raw[k]))) issues.add("bad-shape", `edg.${k}`, "expected a lowercase SQL identifier");
-  const tenant = String(raw["tenant"] ?? "");
+  const name = typeof raw["name"] === "string" && /^[a-z][a-z0-9-]{0,23}$/.test(raw["name"]) ? raw["name"] : (issues.add("bad-shape", "edg.name",
+    "kebab-case, at most 24 characters"), "");
+  for (const k of ["schema", "tenant"]) if (typeof raw[k] !== "string" || !IDENT.test(raw[k])) issues.add("bad-shape",
+    `edg.${k}`, "expected a lowercase SQL identifier");
+  const tenant = typeof raw["tenant"] === "string" ? raw["tenant"] : "";
   for (const k of ["idempotency", "audit", "cursorPagination"]) if (typeof raw[k] !== "boolean") issues.add("bad-shape", `edg.${k}`, "must be true|false");
-  if (raw["idempotency"] === false) issues.add("write-not-idempotent", "edg.idempotency", "every write carries an Idempotency-Key; idempotency must be true");
+  if (raw["idempotency"] === false) issues.add("write-not-idempotent", "edg.idempotency",
+    "every write carries an Idempotency-Key; idempotency must be true");
   const ps = raw["pageSize"];
-  if (ps !== undefined && !(typeof ps === "number" && Number.isSafeInteger(ps) && ps >= 1 && ps <= 500)) issues.add("bad-shape", "edg.pageSize", "pageSize must be 1..500");
+  if (ps !== undefined && !(typeof ps === "number" && Number.isSafeInteger(ps) && ps >= 1 && ps <= 500)) issues.add("bad-shape", "edg.pageSize",
+    "pageSize must be 1..500");
   const tiersRaw = raw["tiers"];
   const tiers = new Set(isRecord(tiersRaw) ? Object.keys(tiersRaw) : []);
   if (!isRecord(tiersRaw) || tiers.size === 0) issues.add("bad-shape", "edg.tiers", "declare at least one tier");
-  else for (const [t, v] of Object.entries(tiersRaw)) if (!IDENT.test(t) || !["", "privileged", "anonymous"].includes(String(v).trim())) issues.add("bad-shape", `edg.tiers.${t}`, "tier flag is \"\", \"privileged\" or \"anonymous\"");
+  else for (const [t, v] of Object.entries(tiersRaw)) if (!IDENT.test(t) || !["", "privileged",
+    "anonymous"].includes(String(v).trim())) issues.add("bad-shape", `edg.tiers.${t}`, "tier flag is \"\", \"privileged\" or \"anonymous\"");
   const capabilities = new Set<Capability>();
   const entities: Record<string, EdgEntity> = {};
   const rawEntities = raw["entities"];
-  if (!isRecord(rawEntities) || Object.keys(rawEntities).length === 0) { issues.add("bad-shape", "edg.entities", "expected 1..32 entities"); issues.done(); return empty; }
+  if (!isRecord(rawEntities) || Object.keys(rawEntities).length === 0) { issues.add("bad-shape", "edg.entities", "expected 1..32 entities"); issues.done();
+    return empty; }
   const currencyOf = (e: unknown): string | undefined => {
     const f = isRecord(e) && isRecord(e["fields"]) ? e["fields"]["currency"] : undefined;
     return typeof f === "string" ? /\bdefault=([A-Z]{3})\b/.exec(f)?.[1] : undefined;
@@ -225,42 +239,52 @@ export function parseEdg(raw: unknown): Edg {
   for (const [id, ent] of Object.entries(rawEntities)) {
     const path = `edg.entities.${id}`;
     if (!ENTITY.test(id)) issues.add("bad-shape", path, "entity names are lowercase snake_case, at most 32 characters");
-    if (!isRecord(ent) || !isRecord(ent["fields"])) { issues.add("bad-shape", path, "expected { path, table, primaryKey, fields, scopes, rules }"); continue; }
+    if (!isRecord(ent) || !isRecord(ent["fields"])) { issues.add("bad-shape", path, "expected { path, table, primaryKey, fields, scopes, rules }");
+      continue; }
     strictKeys(ent, ENTITY_KEYS, path, issues);
     if (typeof ent["path"] !== "string" || !/^\/[a-z][a-z0-9-]*$/.test(ent["path"])) issues.add("bad-shape", `${path}.path`, "path must look like /things");
     if (typeof ent["table"] !== "string" || !IDENT.test(ent["table"])) issues.add("bad-shape", `${path}.table`, "expected a lowercase SQL identifier");
     if (!isRecord(ent["scopes"])) issues.add("bad-shape", `${path}.scopes`, "expected an object of scope strings");
-    const primaryKey = String(ent["primaryKey"] ?? "");
-    const fields = Object.entries(ent["fields"]).map(([k, dsl]) => rawField(k, dsl, `${path}.fields.${k}`, issues)).filter((f): f is RawField => f !== null);
+    const primaryKey = typeof ent["primaryKey"] === "string" ? ent["primaryKey"] : "";
+    const fields = Object.entries(ent["fields"]).map(([k, dsl]) => rawField(k, dsl, `${path}.fields.${
+      k}`, issues)).filter((f): f is RawField => f !== null);
     const pk = fields.find((f) => f.name === primaryKey);
-    if (primaryKey !== "id" || pk === undefined || pk.type !== "uuid" || !pk.opts.has("generated")) issues.add("bad-shape", `${path}.primaryKey`, "primaryKey must be \"id\", a generated uuid field");
-    if (fields.some((f) => f.name === tenant)) issues.add("bad-shape", `${path}.fields.${tenant}`, "the tenant column is implicit; do not list it in fields");
+    if (primaryKey !== "id" || pk === undefined || pk.type !== "uuid" || !pk.opts.has("generated")) issues.add("bad-shape",
+      `${path}.primaryKey`, "primaryKey must be \"id\", a generated uuid field");
+    if (fields.some((f) => f.name === tenant)) issues.add("bad-shape", `${path}.fields.${
+      tenant}`, "the tenant column is implicit; do not list it in fields");
     const currency = currencyOf(ent) ?? graphCurrency;
-    const defs = fields.filter((f) => f.tag !== "secret").map((f) => toFieldDef(f, currency, primaryKey, `${path}.fields.${f.name}`, issues)).filter((f): f is FieldDef => f !== null);
+    const defs = fields.filter((f) => f.tag !== "secret").map((f) => toFieldDef(f, currency, primaryKey, `${path}.fields.${
+      f.name}`, issues)).filter((f): f is FieldDef => f !== null);
     entities[id] = { id, label: titleCase(id), fields: defs };
     const rules = ent["rules"];
-    if (!isList(rules) || !rules.every((r) => typeof r === "string")) { issues.add("bad-shape", `${path}.rules`, "rules must be an array of strings"); continue; }
+    if (!isList(rules) || !rules.every((r) => typeof r === "string")) { issues.add("bad-shape",
+      `${path}.rules`, "rules must be an array of strings"); continue; }
     for (const [i, r] of rules.entries()) {
-      const [kind = "", tier = "", acts = ""] = String(r).trim().split(/\s+/);
+      const [kind = "", tier = "", acts = ""] = r.trim().split(/\s+/);
       const actions = acts === "*" ? ACTIONS : acts.split(",");
       if ((kind !== "allow" && kind !== "forbid") || !tiers.has(tier) || !actions.every((a) => ACTIONS.some((x) => x === a))) {
-        issues.add("role-name-capability", `${path}.rules[${i}]`, "a rule is \"allow|forbid <declared tier> <list,get,create,update,delete|*> <fields|*> [@scope]\"");
+        issues.add("role-name-capability", `${path}.rules[${
+          i}]`, "a rule is \"allow|forbid <declared tier> <list,get,create,update,delete|*> <fields|*> [@scope]\"");
       } else if (kind === "allow") for (const a of actions) capabilities.add(parseCapability(`${id}:${a}`));
     }
   }
   for (const ent of Object.values(entities)) {
-    for (const f of ent.fields) if (f.ref !== null && (entities[f.ref] === undefined || f.ref === ent.id)) issues.add("unknown-entity", `edg.entities.${ent.id}.fields.${f.key}`, `ref=${f.ref} is not another entity of this graph`);
+    for (const f of ent.fields) if (f.ref !== null && (entities[f.ref] === undefined || f.ref === ent.id)) issues.add("unknown-entity",
+      `edg.entities.${ent.id}.fields.${f.key}`, `ref=${f.ref} is not another entity of this graph`);
   }
   if (issues.list.length === 0) askBedrock(raw, issues);
   issues.done();
   return { name, tenant, capabilities: [...capabilities].toSorted(), entities };
 }
 
-const SCREEN_KEYS = ["$schema", "id", "title", "organ", "entity", "capability", "columns", "sections", "editable", "bind", "metrics", "relations", "actions", "escapeSlots"] as const;
+const SCREEN_KEYS = ["$schema", "id", "title", "organ", "entity", "capability", "columns", "sections", "editable", "bind", "metrics", "relations",
+  "actions", "escapeSlots"] as const;
 
 /** Parses a ScreenSpec's shape and text safety. Semantic checks against the EDG live in validate.core.ts. */
 export function parseScreenSpec(raw: unknown, issues: Issues = new Issues()): ScreenSpec {
-  const fallback: ScreenSpec = { id: "invalid", title: "", organ: "", entity: "", capability: "", columns: [], sections: [], editable: [], bind: {}, metrics: [], relations: [], actions: [], escapeSlots: [] };
+  const fallback: ScreenSpec = { id: "invalid", title: "", organ: "", entity: "", capability: "", columns: [], sections: [], editable: [], bind: {},
+    metrics: [], relations: [], actions: [], escapeSlots: [] };
   if (!isRecord(raw)) { issues.add("bad-shape", "screen", "expected an object"); issues.done(); return fallback; }
   strictKeys(raw, SCREEN_KEYS, "screen", issues);
   const req = (k: string): string => {
@@ -280,7 +304,8 @@ export function parseScreenSpec(raw: unknown, issues: Issues = new Issues()): Sc
   const bind: Record<string, string> = {};
   if (bindRaw !== undefined) {
     if (!isRecord(bindRaw)) issues.add("bad-shape", "screen.bind", "expected { role: field }");
-    else for (const [role, f] of Object.entries(bindRaw)) if (typeof f === "string") bind[role] = f; else issues.add("bad-shape", `screen.bind.${role}`, "expected a field name");
+    else for (const [role, f] of Object.entries(bindRaw)) if (typeof f === "string") bind[role] = f; else issues.add("bad-shape",
+      `screen.bind.${role}`, "expected a field name");
   }
   const metricsRaw = raw["metrics"];
   const metrics: MetricSpec[] = [];
@@ -291,18 +316,25 @@ export function parseScreenSpec(raw: unknown, issues: Issues = new Issues()): Sc
       if (!isRecord(m) || typeof m["field"] !== "string") { issues.add("bad-shape", p, "expected { field, label, floor?, better, alertBp? }"); continue; }
       strictKeys(m, ["field", "label", "floor", "better", "alertBp"], p, issues);
       const floor = m["floor"] === undefined ? null : bigintOf(m["floor"]);
-      if (m["floor"] !== undefined && floor === null) issues.add("float-money", `${p}.floor`, "floors are integers in the field's unit (minor units for money), never floats");
+      if (m["floor"] !== undefined && floor === null) issues.add("float-money",
+        `${p}.floor`, "floors are integers in the field's unit (minor units for money), never floats");
       const alert = m["alertBp"] === undefined ? 0n : bigintOf(m["alertBp"]);
       if (alert === null) issues.add("bad-shape", `${p}.alertBp`, "alertBp is an integer number of basis points");
-      metrics.push({ field: m["field"], label: text(m["label"], `${p}.label`, issues, titleCase(m["field"])), floor, better: m["better"] === "lower" ? "lower" : "higher", alertBp: alert ?? 0n });
+      metrics.push({ field: m["field"], label: text(m["label"],
+        `${p}.label`, issues, titleCase(m["field"])), floor, better: m["better"] === "lower" ? "lower" : "higher", alertBp: alert ?? 0n });
     }
   }
   const relationsRaw = raw["relations"];
   const relations = relationsRaw === undefined ? [] : isList(relationsRaw) ? relationsRaw.map((r, i) => {
     const p = `screen.relations[${i}]`;
-    if (!isRecord(r)) { issues.add("bad-shape", p, "expected { id, label, entity, via, columns }"); return { id: "invalid", label: "", entity: "", via: "", columns: [] }; }
+    if (!isRecord(r)) { issues.add("bad-shape", p, "expected { id, label, entity, via, columns }"); return { id: "invalid", label: "", entity: "", via: "",
+      columns: [] }; }
     strictKeys(r, ["id", "label", "entity", "via", "columns"], p, issues);
-    return { id: slug(r["id"], `${p}.id`, issues), label: text(r["label"], `${p}.label`, issues, ""), entity: String(r["entity"] ?? ""), via: String(r["via"] ?? ""), columns: strings(r["columns"], `${p}.columns`, issues) };
+    return {
+      id: slug(r["id"], `${p}.id`, issues), label: text(r["label"], `${p}.label`, issues, ""),
+      entity: typeof r["entity"] === "string" ? r["entity"] : "", via: typeof r["via"] === "string" ? r["via"] : "",
+      columns: strings(r["columns"], `${p}.columns`, issues),
+    };
   }) : (issues.add("bad-shape", "screen.relations", "expected an array"), []);
   const actionsRaw = raw["actions"];
   const actions: ActionSpec[] = [];
@@ -334,7 +366,8 @@ export function parseScreenSpec(raw: unknown, issues: Issues = new Issues()): Sc
       strictKeys(s, ["id", "region", "component", "note"], p, issues);
       const region = s["region"] === "header" || s["region"] === "aside" || s["region"] === "footer" ? s["region"] : null;
       if (region === null) issues.add("bad-shape", `${p}.region`, "region must be header|aside|footer");
-      const component = typeof s["component"] === "string" && PASCAL.test(s["component"]) ? s["component"] : (issues.add("unsafe-text", `${p}.component`, "component must be a PascalCase identifier"), "Slot");
+      const component = typeof s["component"] === "string" && PASCAL.test(s["component"]) ? s["component"] : (issues.add("unsafe-text",
+        `${p}.component`, "component must be a PascalCase identifier"), "Slot");
       escapeSlots.push({ id: slug(s["id"], `${p}.id`, issues), region: region ?? "aside", component, note: text(s["note"], `${p}.note`, issues, "") });
     }
   }

@@ -50,7 +50,7 @@ const group = (digits: string): string => digits.replace(/\B(?=(\d{3})+(?!\d))/g
 export function minorToPlain(minor: MinorUnits, currency: CurrencyCode): string {
   const digits = minorDigits(currency);
   const neg = minor < 0n;
-  const abs = (neg ? -minor : minor).toString().padStart(digits + 1, "0");
+  const abs = (neg ? 0n - minor : minor).toString().padStart(digits + 1, "0");
   const whole = abs.slice(0, abs.length - digits);
   const frac = digits > 0 ? `.${abs.slice(abs.length - digits)}` : "";
   return `${neg ? "-" : ""}${whole}${frac}`;
@@ -58,7 +58,7 @@ export function minorToPlain(minor: MinorUnits, currency: CurrencyCode): string 
 
 /** "$1,234.56" / "-€12.00" / "1,200 BHD" style display text. */
 export function formatMinor(minor: MinorUnits, currency: CurrencyCode): string {
-  const plain = minorToPlain(minor < 0n ? (-minor as MinorUnits) : minor, currency);
+  const plain = minorToPlain(minor < 0n ? ((0n - minor) as MinorUnits) : minor, currency);
   const [whole = "0", frac] = plain.split(".");
   const body = `${group(whole)}${frac === undefined ? "" : `.${frac}`}`;
   const sym = CURRENCY_SYMBOL[currency];

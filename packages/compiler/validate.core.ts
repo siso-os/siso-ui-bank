@@ -50,7 +50,8 @@ export function validateScreen(raw: unknown, edg: Edg): ResolvedScreen {
     return f ?? null;
   };
   const columns = spec.columns.map((k, i) => field(k, `screen.columns[${i}]`)).filter((f): f is FieldDef => f !== null);
-  const sections: SectionInput[] = spec.sections.map((s, i) => ({ id: s.id, title: s.title, fields: s.fields.map((k, j) => field(k, `screen.sections[${i}].fields[${j}]`)).filter((f): f is FieldDef => f !== null) }));
+  const sections: SectionInput[] = spec.sections.map((s, i) => ({ id: s.id, title: s.title, fields: s.fields.map((k, j) => field(k,
+    `screen.sections[${i}].fields[${j}]`)).filter((f): f is FieldDef => f !== null) }));
   for (const [i, k] of spec.editable.entries()) {
     field(k, `screen.editable[${i}]`);
     if (!spec.columns.includes(k)) issues.add("unknown-field", `screen.editable[${i}]`, `editable "${k}" must also be a column`);
@@ -61,30 +62,38 @@ export function validateScreen(raw: unknown, edg: Edg): ResolvedScreen {
   if (organ !== null) {
     for (const [binding, rule] of Object.entries(organ.bindings)) {
       const key = spec.bind[binding];
-      if (key === undefined) { if (rule.required) issues.add("missing-binding", `screen.bind.${binding}`, `${organ.id} needs a "${binding}" field (${rule.kinds.join("|")})`); continue; }
+      if (key === undefined) { if (rule.required) issues.add("missing-binding", `screen.bind.${binding}`, `${organ.id} needs a "${binding}" field (${
+        rule.kinds.join("|")})`); continue; }
       const f = field(key, `screen.bind.${binding}`);
       if (f === null) continue;
-      if (!rule.kinds.includes(f.kind)) issues.add(binding === "amount" ? "float-money" : "wrong-kind", `screen.bind.${binding}`, `"${key}" is ${f.kind}; ${binding} must be ${rule.kinds.join("|")}`);
+      if (!rule.kinds.includes(f.kind)) issues.add(binding === "amount" ? "float-money" : "wrong-kind", `screen.bind.${binding}`, `"${key}" is ${f.kind}; ${
+        binding} must be ${rule.kinds.join("|")}`);
       else bind[binding] = f;
     }
-    for (const binding of Object.keys(spec.bind)) if (organ.bindings[binding] === undefined) issues.add("unknown-key", `screen.bind.${binding}`, `${organ.id} has no "${binding}" binding`);
+    for (const binding of Object.keys(spec.bind)) if (organ.bindings[binding] === undefined) issues.add("unknown-key", `screen.bind.${binding}`, `${
+      organ.id} has no "${binding}" binding`);
     if (organ.needsColumns && columns.length === 0 && spec.columns.length === 0) issues.add("missing-part", "screen.columns", `${organ.id} needs columns`);
     if (organ.needsSections && spec.sections.length === 0) issues.add("missing-part", "screen.sections", `${organ.id} needs sections`);
     if (organ.needsMetrics && spec.metrics.length === 0) issues.add("missing-part", "screen.metrics", `${organ.id} needs metrics`);
     if (organ.id === "approval-queue") {
-      for (const verb of ["approve", "reject"]) if (!spec.actions.some((a) => a.id === verb && a.kind === "write")) issues.add("missing-part", "screen.actions", `approval-queue needs a write action "${verb}"`);
+      for (const verb of ["approve", "reject"]) if (!spec.actions.some((a) => a.id === verb && a.kind === "write")) issues.add("missing-part",
+        "screen.actions", `approval-queue needs a write action "${verb}"`);
       const rev = bind["reversibility"];
-      if (rev !== undefined && !rev.values.every((v) => REVERSIBILITY.some((r) => r === v))) issues.add("wrong-kind", "screen.bind.reversibility", `values must be drawn from ${REVERSIBILITY.join("|")}`);
+      if (rev !== undefined && !rev.values.every((v) => REVERSIBILITY.some((r) => r === v))) issues.add("wrong-kind", "screen.bind.reversibility",
+        `values must be drawn from ${REVERSIBILITY.join("|")}`);
     }
-    if (organ.id === "form-wizard" && !spec.actions.some((a) => a.kind === "write")) issues.add("missing-part", "screen.actions", "form-wizard needs a write (submit) action");
-    if (organ.id === "record-table" && spec.editable.length > 0 && !spec.actions.some((a) => a.kind === "write")) issues.add("write-missing-capability", "screen.editable", "inline edits are writes: declare a write action with a capability and idempotent: true");
+    if (organ.id === "form-wizard" && !spec.actions.some((a) => a.kind === "write")) issues.add("missing-part", "screen.actions",
+      "form-wizard needs a write (submit) action");
+    if (organ.id === "record-table" && spec.editable.length > 0 && !spec.actions.some((a) => a.kind === "write")) issues.add("write-missing-capability",
+      "screen.editable", "inline edits are writes: declare a write action with a capability and idempotent: true");
   }
 
   const metrics: MetricInput[] = [];
   for (const [i, m] of spec.metrics.entries()) {
     const f = field(m.field, `screen.metrics[${i}].field`);
     if (f === null) continue;
-    if (f.kind !== "int" && f.kind !== "money_minor") { issues.add("wrong-kind", `screen.metrics[${i}].field`, `metrics must be int or money_minor, "${f.key}" is ${f.kind}`); continue; }
+    if (f.kind !== "int" && f.kind !== "money_minor") { issues.add("wrong-kind", `screen.metrics[${i}].field`, `metrics must be int or money_minor,
+      "${f.key}" is ${f.kind}`); continue; }
     metrics.push({ field: f, label: m.label, floor: m.floor, better: m.better, alertBp: m.alertBp });
   }
 
@@ -95,7 +104,8 @@ export function validateScreen(raw: unknown, edg: Edg): ResolvedScreen {
     if (target === undefined) { issues.add("unknown-entity", `${p}.entity`, `entity "${r.entity}" is not declared`); continue; }
     const tmap = new Map(target.fields.map((f) => [f.key, f]));
     const via = field(r.via, `${p}.via`, target, tmap);
-    if (via !== null && (via.kind !== "ref" || via.ref !== spec.entity)) issues.add("wrong-kind", `${p}.via`, `"${r.via}" must be a ref to "${spec.entity}"`);
+    if (via !== null && (via.kind !== "ref" || via.ref !== spec.entity)) issues.add("wrong-kind",
+      `${p}.via`, `"${r.via}" must be a ref to "${spec.entity}"`);
     const cols = r.columns.map((k, j) => field(k, `${p}.columns[${j}]`, target, tmap)).filter((f): f is FieldDef => f !== null);
     if (via !== null) relations.push({ id: r.id, label: r.label, entity: target, via, columns: cols });
   }
@@ -108,13 +118,16 @@ export function validateScreen(raw: unknown, edg: Edg): ResolvedScreen {
     seen.add(a.id);
     if (a.kind === "write") {
       if (a.capability === null) issues.add("write-missing-capability", `${p}.capability`, `write action "${a.id}" must declare an explicit capability`);
-      if (!a.idempotent) issues.add("write-not-idempotent", `${p}.idempotent`, `write action "${a.id}" must declare idempotent: true (it is sent with an Idempotency-Key)`);
+      if (!a.idempotent) issues.add("write-not-idempotent",
+        `${p}.idempotent`, `write action "${a.id}" must declare idempotent: true (it is sent with an Idempotency-Key)`);
     }
     const rev = REVERSIBILITY.find((r) => r === a.reversibility);
     if (rev === undefined) issues.add("bad-shape", `${p}.reversibility`, `reversibility must be ${REVERSIBILITY.join("|")}`);
     const cap = a.capability === null ? (a.kind === "read" ? capability : null) : checkCapability(a.capability, `${p}.capability`, declared, issues);
-    if (a.kind === "write" && cap !== null && !isWriteCapability(cap)) issues.add("write-missing-capability", `${p}.capability`, `write action "${a.id}" needs a create|update|delete capability`);
-    if (cap !== null) actions.push({ id: a.id, label: a.label, kind: a.kind, capability: cap, idempotent: a.idempotent, reversibility: rev ?? "reversible" });
+    if (a.kind === "write" && cap !== null && !isWriteCapability(cap)) issues.add("write-missing-capability",
+      `${p}.capability`, `write action "${a.id}" needs a create|update|delete capability`);
+    if (cap !== null) actions.push({ id: a.id, label: a.label, kind: a.kind, capability: cap, idempotent: a.idempotent,
+      reversibility: rev ?? "reversible" });
   }
   const slotIds = new Set<string>();
   for (const [i, s] of spec.escapeSlots.entries()) {
@@ -128,7 +141,8 @@ export function validateScreen(raw: unknown, edg: Edg): ResolvedScreen {
 }
 
 function checkCapability(c: string, path: string, declared: ReadonlySet<string>, issues: Issues): Capability | null {
-  if (!isCapability(c)) { issues.add("role-name-capability", path, `"${c}" is not a capability ("entity:action"); role names are not permissions`); return null; }
+  if (!isCapability(c)) { issues.add("role-name-capability", path,
+    `"${c}" is not a capability ("entity:action"); role names are not permissions`); return null; }
   if (!declared.has(c)) { issues.add("unknown-capability", path, `capability "${c}" is not granted by any EDG allow rule`); return null; }
   return c;
 }
@@ -150,10 +164,12 @@ export function parseDataset(raw: unknown, edg: Edg): Dataset {
       if (!isRecord(r) || typeof r["id"] !== "string") { issues.add("bad-data", p, "row needs a string id"); continue; }
       if (ids.has(r["id"])) issues.add("duplicate-id", `${p}.id`, `duplicate id "${r["id"]}"`);
       ids.add(r["id"]);
-      for (const k of Object.keys(r)) if (!ent.fields.some((f) => f.key === k)) issues.add("unknown-field", `${p}.${k}`, `"${k}" is not a field of "${entityId}"`);
+      for (const k of Object.keys(r)) if (!ent.fields.some((f) => f.key === k)) issues.add("unknown-field", `${p}.${
+        k}`, `"${k}" is not a field of "${entityId}"`);
       const values: Record<string, Row["values"][string]> = {};
       for (const f of ent.fields) {
-        try { values[f.key] = parseCell(f, r[f.key]); } catch (err) { issues.add(f.kind === "money_minor" ? "float-money" : "bad-data", `${p}.${f.key}`, err instanceof FieldError ? err.message : "bad value"); }
+        try { values[f.key] = parseCell(f, r[f.key]); } catch (err) { issues.add(f.kind === "money_minor" ? "float-money" : "bad-data", `${p}.${
+          f.key}`, err instanceof FieldError ? err.message : "bad value"); }
       }
       list.push({ id: r["id"], values });
     }
@@ -183,7 +199,8 @@ function nameLinks(data: Readonly<Record<string, readonly Row[]>>, edg: Edg): Da
 
 /** The organ input for a resolved screen, data and capability grants. */
 export function organInput(screen: ResolvedScreen, data: Dataset, grants: ReadonlySet<Capability>): OrganInput {
-  const relations: RelationInput[] = screen.relations.map((r) => ({ id: r.id, label: r.label, via: r.via, columns: r.columns, rows: data[r.entity.id] ?? [] }));
+  const relations: RelationInput[] = screen.relations.map((r) => ({ id: r.id, label: r.label, via: r.via, columns: r.columns,
+    rows: data[r.entity.id] ?? [] }));
   return {
     screenId: screen.spec.id,
     entityLabel: screen.spec.title,

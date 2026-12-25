@@ -4,7 +4,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export type LawId = "no-any" | "no-non-null" | "no-focus-skip" | "no-sleep" | "pure-core" | "door-import" | "float-money" | "boot-bytes" | "no-runtime-deps" | "no-secret" | "deny-term" | "blob-size" | "no-suppression";
+export type LawId = "no-any" | "no-non-null" | "no-focus-skip" | "no-sleep" | "pure-core" | "door-import" | "float-money" | "boot-bytes" |
+  "no-runtime-deps" | "no-secret" | "deny-term" | "blob-size" | "no-suppression";
 
 export interface Finding {
   readonly file: string;
@@ -24,7 +25,8 @@ export function codeOnly(src: string): string {
   while (i < src.length) {
     const c = src[i] ?? "", n = src[i + 1] ?? "";
     if (c === "/" && n === "/") { while (i < src.length && src[i] !== "\n") { out += " "; i++; } continue; }
-    if (c === "/" && n === "*") { while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) { out += src[i] === "\n" ? "\n" : " "; i++; } out += "  "; i += 2; continue; }
+    if (c === "/" && n === "*") { while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) { out += src[i] === "\n" ? "\n" : " "; i++;
+      } out += "  "; i += 2; continue; }
     if (c === '"' || c === "'" || c === "`") {
       out += c; i++;
       while (i < src.length && src[i] !== c) {
@@ -43,15 +45,21 @@ export function codeOnly(src: string): string {
 const RULES: readonly { law: LawId; re: RegExp; issue: string; applies: (file: string) => boolean; raw?: boolean }[] = [
   { law: "no-any", re: /(:\s*any\b|\bas\s+any\b|<any>|\bany\[\])/, issue: "`any` is banned; use unknown and narrow", applies: (f) => /\.tsx?$/.test(f) },
   { law: "no-non-null", re: /[\w)\]]!(?=[.)\];,[]|\s*$)/, issue: "non-null `!` is banned; narrow with a check", applies: (f) => /\.tsx?$/.test(f) },
-  { law: "no-suppression", re: /@ts-(ignore|nocheck|expect-error)|eslint-disable|oxlint-disable/, issue: "suppressions are banned", applies: (f) => /\.tsx?$/.test(f), raw: true },
-  { law: "no-focus-skip", re: /\b(it|test|describe)\.(only|skip|todo)\b|\{\s*(only|skip|todo)\s*:\s*true/, issue: ".only/.skip/.todo are banned", applies: (f) => f.startsWith("test/") },
+  { law: "no-suppression", re: /@ts-(ignore|nocheck|expect-error)|eslint-disable|oxlint-disable/, issue: "suppressions are banned", applies: (f) =>
+    /\.tsx?$/.test(f), raw: true },
+  { law: "no-focus-skip", re: /\b(it|test|describe)\.(only|skip|todo)\b|\{\s*(only|skip|todo)\s*:\s*true/, issue: ".only/.skip/.todo are banned",
+    applies: (f) => f.startsWith("test/") },
   { law: "no-sleep", re: /\b(setTimeout|setInterval|sleep)\s*\(/, issue: "fixed sleeps are banned in tests", applies: (f) => f.startsWith("test/") },
-  { law: "pure-core", re: /Date\.now\(|new Date\(|Math\.random\(|performance\.now\(|\bcrypto\.|\bprocess\.|\bfetch\(|\brequire\(/, issue: "*.core.ts must be pure (no clock, randomness or I/O)", applies: (f) => f.endsWith(".core.ts") },
-  { law: "pure-core", re: /^\s*(import|export)\b.*\bfrom\s+["']node:/, issue: "*.core.ts must not import Node I/O modules", applies: (f) => f.endsWith(".core.ts"), raw: true },
-  { law: "float-money", re: /\bparseFloat\(|\.toFixed\(|Math\.round\([^)]*(amount|price|total|money|minor)/i, issue: "money math must stay integer minor units", applies: (f) => /^packages\/(contract|organs|compiler)\//.test(f) },
+  { law: "pure-core", re: /Date\.now\(|new Date\(|Math\.random\(|performance\.now\(|\bcrypto\.|\bprocess\.|\bfetch\(|\brequire\(/,
+    issue: "*.core.ts must be pure (no clock, randomness or I/O)", applies: (f) => f.endsWith(".core.ts") },
+  { law: "pure-core", re:
+    /^\s*(import|export)\b.*\bfrom\s+["']node:/, issue: "*.core.ts must not import Node I/O modules", applies: (f) => f.endsWith(".core.ts"), raw: true },
+  { law: "float-money", re: /\bparseFloat\(|\.toFixed\(|Math\.round\([^)]*(amount|price|total|money|minor)/i,
+    issue: "money math must stay integer minor units", applies: (f) => /^packages\/(contract|organs|compiler)\//.test(f) },
 ];
 
-const SECRET = /(-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{8,}|\bghp_[A-Za-z0-9]{20,}|\bAKIA[0-9A-Z]{16}\b|\bxox[bpa]-[A-Za-z0-9-]{10,})/;
+const SECRET =
+  /(-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{8,}|\bghp_[A-Za-z0-9]{20,}|\bAKIA[0-9A-Z]{16}\b|\bxox[bpa]-[A-Za-z0-9-]{10,})/;
 
 /** Import specifiers that cross a package boundary must land on its door. */
 function doorFindings(file: string, src: string): Finding[] {
@@ -65,7 +73,8 @@ function doorFindings(file: string, src: string): Finding[] {
     const target = join(file, "..", spec).split(sep).join("/");
     const toPkg = /^packages\/([^/]+)\//.exec(target)?.[1] ?? null;
     if (toPkg === null || toPkg === fromPkg) continue;
-    if (!/\/packages\/[^/]+\/index\.ts$|\.api\.ts$/.test(`/${target}`)) out.push({ file, line: i + 1, law: "door-import", issue: `import ${spec} crosses into packages/${toPkg} without its door (index.ts)` });
+    if (!/\/packages\/[^/]+\/index\.ts$|\.api\.ts$/.test(`/${target}`)) out.push({ file, line: i + 1, law: "door-import", issue: `import ${
+      spec} crosses into packages/${toPkg} without its door (index.ts)` });
   }
   return out;
 }
@@ -86,7 +95,8 @@ export function checkSource(file: string, src: string, denyTerms: readonly strin
   }
   for (const [i, line] of raw.entries()) {
     if (SECRET.test(line)) out.push({ file, line: i + 1, law: "no-secret", issue: "looks like a credential" });
-    for (const term of denyTerms) if (term !== "" && line.toLowerCase().includes(term.toLowerCase())) out.push({ file, line: i + 1, law: "deny-term", issue: "private term from the deny list" });
+    for (const term of denyTerms) if (term !== "" && line.toLowerCase().includes(term.toLowerCase())) out.push({ file, line: i + 1, law: "deny-term",
+      issue: "private term from the deny list" });
   }
   return out;
 }
@@ -121,7 +131,8 @@ export function checkRepo(root: string = ROOT, denyTerms: readonly string[] = []
   const pkg: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   if (typeof pkg === "object" && pkg !== null && "dependencies" in pkg) {
     const deps = pkg.dependencies;
-    if (typeof deps === "object" && deps !== null && Object.keys(deps).length > 0) out.push({ file: "package.json", line: 0, law: "no-runtime-deps", issue: "runtime dependencies are banned" });
+    if (typeof deps === "object" && deps !== null && Object.keys(deps).length > 0) out.push({ file: "package.json", line: 0, law: "no-runtime-deps",
+      issue: "runtime dependencies are banned" });
   }
   return out;
 }

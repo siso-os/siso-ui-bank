@@ -58,7 +58,8 @@ describe("kpi-telemetry-strip: core", () => {
     assert.equal(k?.floorStatus, "meets");
   });
   it("rejects non-integer metric values", () => {
-    assert.throws(() => computeKpis([row("x", { day: "2026-01-01", wait: 1.5 })], [{ field: wait, label: "w", floor: null, better: "lower", alertBp: 0n }], "day"), TypeError);
+    assert.throws(() => computeKpis([row("x", { day: "2026-01-01", wait: 1.5 })], [{ field: wait, label: "w", floor: null, better: "lower", alertBp: 0n }],
+      "day"), TypeError);
   });
 });
 
@@ -134,7 +135,8 @@ describe("kpi-telemetry-strip: the chart", () => {
   });
   it("shows one chart, the first, and keeps the others ready", () => {
     const html = renderKpiStrip(organInput({ rows: ROWS, metrics: METRICS, bind: { date: day } }));
-    assert.deepEqual([...html.matchAll(/data-chart="(\w+)"( hidden)?/g)].map((m) => [m[1], m[2] !== undefined]), [["revenue", false], ["wait", true], ["noShow", true]]);
+    assert.deepEqual([...html.matchAll(/data-chart="(\w+)"( hidden)?/g)].map((m) => [m[1], m[2] !== undefined]), [["revenue", false], ["wait", true],
+      ["noShow", true]]);
     assert.equal([...html.matchAll(/aria-pressed="true"/g)].length, 1);
   });
 });

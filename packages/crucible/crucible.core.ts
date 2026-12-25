@@ -37,8 +37,10 @@ export type PageMetrics = Partial<CraftMetrics> & {
   renderMs: number | null;
 };
 /** The evidence behind each count: first few offending messages / element descriptions. */
-export type PageEvidence = Partial<CraftEvidence> & { uicrit?: string[]; saliency?: string[]; brokenImages?: string[]; consoleErrors: string[]; pageErrors: string[]; clipped: string[]; ariaMissing: string[]; contrast: string[]; loadError: string | null };
-export type PageRun = { page: string; viewport: Viewport["name"]; theme?: Theme; metrics: PageMetrics; evidence: PageEvidence; screenshot: { file: string; sha256: string; bytes: number } | null };
+export type PageEvidence = Partial<CraftEvidence> & { uicrit?: string[]; saliency?: string[]; brokenImages?: string[]; consoleErrors: string[];
+  pageErrors: string[]; clipped: string[]; ariaMissing: string[]; contrast: string[]; loadError: string | null };
+export type PageRun = { page: string; viewport: Viewport["name"]; theme?: Theme; metrics: PageMetrics; evidence: PageEvidence; screenshot: { file: string;
+  sha256: string; bytes: number } | null };
 export type JudgedRun = PageRun & { pass: boolean; failures: string[] };
 
 const EVIDENCE_CAP = 10;
@@ -107,8 +109,11 @@ ${CONTRAST_JS}
     el.setAttribute("data-crucible-i", String(i));
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) clipped.push(describe(el) + " zero-size " + Math.round(r.width) + "x" + Math.round(r.height));
-    else if (r.right > vw + 0.5 || r.left < -0.5) clipped.push(describe(el) + " outside x " + Math.round(r.left) + ".." + Math.round(r.right) + " of " + vw);
-    else if ((el.tagName === "BUTTON" || el.getAttribute("role") === "button") && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) clipped.push(describe(el) + " label clipped " + el.scrollWidth + "x" + el.scrollHeight + " in " + el.clientWidth + "x" + el.clientHeight);
+    else if (r.right > vw + 0.5 || r.left < -0.5) clipped.push(describe(el) + " outside x " + Math.round(r.left) + ".." + Math.round(r.right) + " of " \
++ vw);
+    else if ((el.tagName === "BUTTON" || el.getAttribute("role") === "button") && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > \
+el.clientHeight + 1)) clipped.push(describe(el) + " label clipped " + el.scrollWidth + "x" + el.scrollHeight + " in " + el.clientWidth + "x" + \
+el.clientHeight);
     else {
       // Clipped by an ancestor: outside a horizontal overflow box (hidden/auto/scroll/clip), or focusable inside a
       // visually-hidden (<= 1px) container, where a keyboard user would land on a control nobody can see.
@@ -117,7 +122,8 @@ ${CONTRAST_JS}
         if (cs.overflowX === "visible") continue;
         const ar = a.getBoundingClientRect();
         if (ar.width <= 1 || ar.height <= 1) { clipped.push(describe(el) + " inside visually-hidden " + describe(a)); break; }
-        if (r.right > ar.right + 0.5 || r.left < ar.left - 0.5) { clipped.push(describe(el) + " clipped by " + describe(a) + " x " + Math.round(r.left) + ".." + Math.round(r.right) + " of " + Math.round(ar.left) + ".." + Math.round(ar.right)); break; }
+        if (r.right > ar.right + 0.5 || r.left < ar.left - 0.5) { clipped.push(describe(el) + " clipped by " + describe(a) + " x " + Math.round(r.left) + \
+".." + Math.round(r.right) + " of " + Math.round(ar.left) + ".." + Math.round(ar.right)); break; }
       }
     }
   });
@@ -130,7 +136,8 @@ ${CONTRAST_JS}
     if (!visible(el)) continue;
     const rect = el.getBoundingClientRect();
     if (rect.bottom > 0 && rect.top < window.innerHeight && rect.width > 0 && rect.left >= 0 && rect.left < vw &&
-        el.matches("main,header,footer,section,article,aside,form,nav,h1,h2,h3,table,fieldset,[data-rail],[role=region],.card,.panel,.ui-card,.ui-kpi,body > div")) edges.push(rect.left);
+        el.matches("main,header,footer,section,article,aside,form,nav,h1,h2,h3,table,fieldset,[data-rail],[role=region],.card,.panel,.ui-card,.ui-kpi,\
+body > div")) edges.push(rect.left);
     const primary = el.matches(".ui-btn--primary, [data-primary], button[type=submit], button.primary");
     if (primary || ownText) {
       const label = primary ? el.innerText : [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ");
@@ -228,7 +235,8 @@ export function readMeasure(value: unknown): RawMeasure {
     if (!Array.isArray(raw) || raw.some((s: unknown) => typeof s !== "string")) throw new Error("MEASURE_INVALID_" + key);
     return strings(raw);
   };
-  if (rails === null || !Number.isSafeInteger(rails) || rails < 0 || ink === null || ink < 0 || ink > 1 || balance === null || balance < 1) throw new Error("MEASURE_INVALID_GEOMETRY");
+  if (rails === null || !Number.isSafeInteger(rails) || rails < 0 || ink === null || ink < 0 || ink > 1 || balance === null ||
+    balance < 1) throw new Error("MEASURE_INVALID_GEOMETRY");
   const apca = evidence("apca"), tabular = evidence("tabular"), copy = evidence("copy");
   const rawBroken = value["brokenImageItems"] ?? value["brokenImages"];
   let brokenImageItems: string[] = [];
@@ -239,13 +247,15 @@ export function readMeasure(value: unknown): RawMeasure {
   return { verticalRails: rails, inkRatio: ink, quadrantBalance: balance, apca, tabular, copy,
     apcaFailures: apca.length, tabularFailures: tabular.length, copyFailures: copy.length,
     brokenImageItems, brokenImages: brokenImageItems.length,
-    scrollWidth, innerWidth, viewportWidth, interactiveCount, clipped: strings(value["clipped"]), contrast: strings(value["contrast"]), fcp: num(value["fcp"]), load: num(value["load"]) };
+    scrollWidth, innerWidth, viewportWidth, interactiveCount, clipped: strings(value["clipped"]), contrast: strings(value["contrast"]),
+      fcp: num(value["fcp"]), load: num(value["load"]) };
 }
 
 export const horizontalOverflow = (m: Pick<RawMeasure, "scrollWidth" | "innerWidth" | "viewportWidth">): number =>
   Math.max(m.scrollWidth - m.innerWidth, m.scrollWidth - m.viewportWidth);
 
-const AX_CONTROL_TYPES = new Set(["button", "link", "textbox", "searchbox", "combobox", "listbox", "checkbox", "radio", "switch", "slider", "spinbutton", "menuitem", "menuitemcheckbox", "menuitemradio", "tab", "option", "treeitem"]);
+const AX_CONTROL_TYPES = new Set(["button", "link", "textbox", "searchbox", "combobox", "listbox", "checkbox", "radio", "switch", "slider", "spinbutton",
+  "menuitem", "menuitemcheckbox", "menuitemradio", "tab", "option", "treeitem"]);
 
 /** Reads Accessibility.getFullAXTree output: interactive, non-ignored nodes whose computed name is empty. */
 export function missingAxLabels(tree: unknown): string[] {
@@ -257,7 +267,8 @@ export function missingAxLabels(tree: unknown): string[] {
     if (typeof controlType !== "string" || !AX_CONTROL_TYPES.has(controlType)) continue;
     const name = isRecord(node["name"]) ? node["name"]["value"] : undefined;
     if (typeof name === "string" && name.trim() !== "") continue;
-    out.push(`${controlType} (axNode ${String(node["nodeId"] ?? "?")}, dom ${String(node["backendDOMNodeId"] ?? "?")})`);
+    const idStr = (v: unknown): string => (typeof v === "string" || typeof v === "number" ? String(v) : "?");
+    out.push(`${controlType} (axNode ${idStr(node["nodeId"])}, dom ${idStr(node["backendDOMNodeId"])})`);
   }
   return out;
 }

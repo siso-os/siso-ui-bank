@@ -5,8 +5,12 @@ import type { RuleId } from "./ui-bank-gate.core.ts";
 export type RawHit = { rule: RuleId; line: number; message: string };
 
 const EXEMPT_MOTION = /\b(?:spin(?:ner)?|progress(?:bar)?|load(?:er|ing)|marquee|ticker|skeleton|meter|indeterminate)\b|animate-(?:spin|pulse)/i;
-const SLOP_START = /\b(?:purple|indigo|violet|blueviolet|rebeccapurple|mediumpurple)\b|#(?:6366f1|4f46e5|4338ca|8b5cf6|7c3aed|6d28d9|a855f7|9333ea|7e22ce|c084fc|818cf8)\b|\bhsla?\(\s*(?:2[3-8]\d|290)\b/i;
-const SLOP_END = /\b(?:pink|deeppink|hotpink|fuchsia|magenta|purple|violet)\b|#(?:ec4899|db2777|be185d|f472b6|d946ef|c026d3|e879f9|a855f7|9333ea|8b5cf6)\b|\bhsla?\(\s*(?:2[789]\d|3[0-4]\d)\b/i;
+const SLOP_START_A = /\b(?:purple|indigo|violet|blueviolet|rebeccapurple|mediumpurple)\b|\bhsla?\(\s*(?:2[3-8]\d|290)\b/i;
+const SLOP_START_B = /#(?:6366f1|4f46e5|4338ca|8b5cf6|7c3aed|6d28d9|a855f7|9333ea|7e22ce|c084fc|818cf8)\b/i;
+const SLOP_END_A = /\b(?:pink|deeppink|hotpink|fuchsia|magenta|purple|violet)\b|\bhsla?\(\s*(?:2[789]\d|3[0-4]\d)\b/i;
+const SLOP_END_B = /#(?:ec4899|db2777|be185d|f472b6|d946ef|c026d3|e879f9|a855f7|9333ea|8b5cf6)\b/i;
+const isSlopStart = (s: string): boolean => SLOP_START_A.test(s) || SLOP_START_B.test(s);
+const isSlopEnd = (s: string): boolean => SLOP_END_A.test(s) || SLOP_END_B.test(s);
 
 function motionContext(source: string, offset: number): string {
   const lineStart = source.lastIndexOf("\n", Math.max(0, offset - 1)) + 1;
@@ -51,9 +55,9 @@ function splitTopLevelCommas(args: string): string[] {
 function hasSlopGradientStops(args: string): boolean {
   const stops = splitTopLevelCommas(args);
   for (let i = 0; i < stops.length; i += 1) {
-    if (!SLOP_START.test(stops[i] ?? "")) continue;
+    if (!isSlopStart(stops[i] ?? "")) continue;
     for (let j = 0; j < stops.length; j += 1) {
-      if (i !== j && SLOP_END.test(stops[j] ?? "")) return true;
+      if (i !== j && isSlopEnd(stops[j] ?? "")) return true;
     }
   }
   return false;
@@ -96,7 +100,8 @@ export function craftHits(source: string, dna: boolean, sealed: boolean, legacyL
     // UIB-17: raw linear or bare ease timing on UI state transitions outside DNA easing tokens.
     for (const m of source.matchAll(/\btransition(?:-?timing-?function)?\s*:\s*([^;}\n]+)/gi)) {
       const value = (m[1] ?? "").split(/,\s*[\w-]+\s*:/)[0] ?? "";
-      if (/(?<![-\w])(?:linear|ease)(?![-\w])/i.test(value) && !/var\(--(?:ui|dna|ease)-/i.test(value) && !EXEMPT_MOTION.test(motionContext(source, m.index))) {
+      if (/(?<![-\w])(?:linear|ease)(?![-\w])/i.test(value) && !/var\(--(?:ui|dna|ease)-/i.test(value) && !EXEMPT_MOTION.test(motionContext(source,
+        m.index))) {
         add("UIB-17", m.index, "raw linear/ease transition timing outside DNA tokens");
       }
     }
@@ -113,21 +118,38 @@ export function craftHits(source: string, dna: boolean, sealed: boolean, legacyL
     }
 
     // UIB-20: AI-slop default purple/indigo-to-pink linear gradients on primary UI surfaces.
-    find("UIB-20", /\bfrom-(?:purple|indigo|violet|fuchsia)-\d{2,3}\b[^\x22\x27\x60\n]{0,120}?\bto-(?:pink|purple|fuchsia|violet|indigo|rose)-\d{2,3}\b|\bvia-(?:purple|indigo|violet)-\d{2,3}\b[^\x22\x27\x60\n]{0,80}?\bto-(?:pink|purple|fuchsia|rose)-\d{2,3}\b|\bto-(?:pink|purple|fuchsia|violet|rose)-\d{2,3}\b[^\x22\x27\x60\n]{0,120}?\bfrom-(?:purple|indigo|violet|fuchsia)-\d{2,3}\b/gi, "AI-slop purple/indigo-to-pink gradient");
+    find("UIB-20",
+      /\bfrom-(?:purple|indigo|violet|fuchsia)-\d{2,3}\b[^\x22\x27\x60\n]{0,120}?\bto-(?:pink|purple|fuchsia|violet|indigo|rose)-\d{2,3}\b/gi,
+      "AI-slop purple/indigo-to-pink gradient");
+    find("UIB-20",
+      /\bvia-(?:purple|indigo|violet)-\d{2,3}\b[^\x22\x27\x60\n]{0,80}?\bto-(?:pink|purple|fuchsia|rose)-\d{2,3}\b/gi,
+      "AI-slop purple/indigo-to-pink gradient");
+    find("UIB-20",
+      /\bto-(?:pink|purple|fuchsia|violet|rose)-\d{2,3}\b[^\x22\x27\x60\n]{0,120}?\bfrom-(?:purple|indigo|violet|fuchsia)-\d{2,3}\b/gi,
+      "AI-slop purple/indigo-to-pink gradient");
     for (const m of source.matchAll(/\blinear-gradient\s*\(((?:[^()]+|\([^()]*\))*)\)/gi)) {
       if (hasSlopGradientStops(m[1] ?? "")) add("UIB-20", m.index, "AI-slop purple/indigo-to-pink linear-gradient");
     }
 
     // UIB-24: AI-slop placeholder Latin, cliché SaaS copy, or decorative emoji spam in UI markup.
     find("UIB-24", /\blorem\s+ipsum\b|\bdolor\s+sit\s+amet\b|\bconsectetur\s+adipiscing\b/gi, "placeholder Latin copy in UI source");
-    find("UIB-24", /\b(?:unleash\s+the\s+power\s+of|revolutionize\s+your\s+\w+|supercharge\s+your\s+\w+|seamlessly\s+(?:elevate|streamline|integrate)|next-gen\s+ai-powered|unlock\s+your\s+full\s+potential|game-changing\s+(?:platform|solution)|transform\s+the\s+way\s+you)\b/gi, "cliche AI-slop SaaS copy");
-    find("UIB-24", /<(?:h[1-6]|button|a|span|p|div|li|label)\b[^>]*>[^<]*(?:\u{1F680}|\u{2728}|\u{1F525}|\u{1F3AF}|\u{1F4A1}|\u{26A1})/giu, "decorative emoji spam in UI copy");
+    find("UIB-24",
+      /\b(?:unleash\s+the\s+power\s+of|revolutionize\s+your\s+\w+|supercharge\s+your\s+\w+|seamlessly\s+(?:elevate|streamline|integrate))\b/gi,
+      "cliche AI-slop SaaS copy");
+    find("UIB-24",
+      /\b(?:next-gen\s+ai-powered|unlock\s+your\s+full\s+potential|game-changing\s+(?:platform|solution)|transform\s+the\s+way\s+you)\b/gi,
+      "cliche AI-slop SaaS copy");
+    find("UIB-24", /<(?:h[1-6]|button|a|span|p|div|li|label)\b[^>]*>[^<]*(?:\u{1F680}|\u{2728}|\u{1F525}|\u{1F3AF}|\u{1F4A1}|\u{26A1})/giu,
+      "decorative emoji spam in UI copy");
 
     // UIB-25: Decorative neon or purple-pink glow shadows outside DNA elevation tokens.
-    find("UIB-25", /\bbox-?shadow\s*:\s*["']?\s*(?!inset\b)0(?:px)?\s+0(?:px)?\s+(?:1[2-9]|[2-9]\d|\d{3,})px\b/gi, "decorative zero-offset neon glow box-shadow");
+    find("UIB-25",
+      /\bbox-?shadow\s*:\s*["']?\s*(?!inset\b)0(?:px)?\s+0(?:px)?\s+(?:1[2-9]|[2-9]\d|\d{3,})px\b/gi, "decorative zero-offset neon glow box-shadow");
     find("UIB-25", /\bdrop-shadow\s*\(\s*0(?:px)?\s+0(?:px)?\s+(?:1[2-9]|[2-9]\d|\d{3,})px\b/gi, "decorative zero-offset neon glow drop-shadow");
-    find("UIB-25", /(?<![\w-])shadow-(?:purple|violet|fuchsia|pink|indigo|cyan)-\d{2,3}(?:\/\d+)?(?![\w-])/gi, "decorative colored neon glow shadow utility");
-    find("UIB-25", /(?<![\w-])(?:drop-)?shadow-\[0(?:px)?_0(?:px)?_(?:1[2-9]|[2-9]\d|\d{3,})px_[^\]]+\]/gi, "arbitrary zero-offset neon glow shadow utility");
+    find("UIB-25", /(?<![\w-])shadow-(?:purple|violet|fuchsia|pink|indigo|cyan)-\d{2,3}(?:\/\d+)?(?![\w-])/gi,
+      "decorative colored neon glow shadow utility");
+    find("UIB-25", /(?<![\w-])(?:drop-)?shadow-\[0(?:px)?_0(?:px)?_(?:1[2-9]|[2-9]\d|\d{3,})px_[^\]]+\]/gi,
+      "arbitrary zero-offset neon glow shadow utility");
 
     // UIB-26: Fixed 100vh mobile viewport trap or HTML document missing a viewport meta tag.
     find("UIB-26", /(?<![-\w])height\s*:\s*["']?100vh(?:\s*!important)?(?=["';,}\s]|$)/gi, "fixed 100vh viewport trap; use min-height: 100dvh");
@@ -142,9 +164,13 @@ export function craftHits(source: string, dna: boolean, sealed: boolean, legacyL
   // UIB-27: Positive tabindex (> 0) hijacks natural keyboard focus order.
   find("UIB-27", /\btab-?index\s*=\s*(?:\{\s*[1-9]\d*\s*\}|["'][1-9]\d*["'])/gi, "positive tabindex disrupts natural keyboard focus order");
   find("UIB-09", /\btransition-all\b|\btransition(?:-?property)?\s*:\s*[^;{}\n]*?\ball\b/gi, "transition animates all properties");
-  find("UIB-10", /\bhover:font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black|\[\d+\])|:hover[^{}]*\{[^{}]*?\bfont-?weight\s*:/gi, "hover changes font weight");
+  find("UIB-10", /\bhover:font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black|\[\d+\])|:hover[^{}]*\{[^{}]*?\bfont-?weight\s*:/gi,
+    "hover changes font weight");
   find("UIB-12", /\bon(?:paste|copy)\s*=\s*[^;]{0,240}?\.preventDefault\s*\(/gi, "blocked clipboard operation");
-  find("UIB-12", /(?:[.#[][\w-]*(?:data|record|value|amount|identifier|[-_]id\b)|[.#]id\b|\b(?:td|dd|code|pre)\b)[^{};]*\{[^{}]*?user-?select\s*:\s*["']?none\b/gi, "blocked data selection");
+  find("UIB-12",
+    /(?:[.#[][\w-]*(?:data|record|value|amount|identifier|[-_]id\b)|[.#]id\b)[^{};]*\{[^{}]*?user-?select\s*:\s*["']?none\b/gi,
+    "blocked data selection");
+  find("UIB-12", /\b(?:td|dd|code|pre)\b[^{};]*\{[^{}]*?user-?select\s*:\s*["']?none\b/gi, "blocked data selection");
 
   // UIB-16: Emil Kowalski deterministic slop. Entrances start near scale(0.95), never scale(0).
   find("UIB-16", /\bscale\(\s*0(?:\.0+)?\s*\)|\bscale\s*:\s*["']?0(?![\d.%\w])|(?<![\w-])scale-[0](?![\w.-])/gi, "zero-scale entrance");
@@ -161,7 +187,8 @@ export function craftHits(source: string, dna: boolean, sealed: boolean, legacyL
   for (const m of source.matchAll(/([^{}<>;]*?)\{([^{}]*)\}/g)) {
     const selector = m[1] ?? "", body = m[2] ?? "";
     const selOffset = m.index + selector.length - selector.trimStart().length;
-    if (!bank && /^\s*[.#][\w-]*/.test(selector) && FIGURE.test(selector) && /font-?(?:size|weight)\s*:/i.test(body) && !NUMERIC.test(body) && !NUMERIC.test(source)) {
+    if (!bank && /^\s*[.#][\w-]*/.test(selector) && FIGURE.test(selector) && /font-?(?:size|weight)\s*:/i.test(body) && !NUMERIC.test(body) &&
+      !NUMERIC.test(source)) {
       add("UIB-16", selOffset, "money or KPI figure lacks tabular-nums");
     }
     if (/^\s*[.#:]/.test(selector)) {
@@ -196,7 +223,8 @@ export function craftHits(source: string, dna: boolean, sealed: boolean, legacyL
     if (missing.length) add("UIB-14", offset, "escape slot lacks " + missing.join(", "));
   };
   if (!sealed) {
-    for (const m of source.matchAll(/\b(?:function|const)\s+\w*(?:Escape|Custom)Slot\b[\s\S]*?(?=\n(?:export |function |const )|$)/g)) checkStates(m[0], m.index);
+    for (const m of source.matchAll(/\b(?:function|const)\s+\w*(?:Escape|Custom)Slot\b[\s\S]*?(?=\n(?:export |function |const )|$)/g)) checkStates(m[0],
+      m.index);
   }
   const tags: { name: string; radius?: number; padding?: number }[] = [];
   for (const m of source.matchAll(/<(\/?)([A-Za-z][\w.-]*)\b((?:[^<>"']|"[^"]*"|'[^']*')*)>/g)) {
@@ -206,7 +234,8 @@ export function craftHits(source: string, dna: boolean, sealed: boolean, legacyL
       if (index >= 0) tags.length = index;
       continue;
     }
-    if ((/^(td|dd|code|pre)$/i.test(name) || /\b(?:data-[\w-]+|id|value|amount|identifier|record|[\w-]+-id)\b/i.test(attrs)) && /user-?select\s*:\s*["']?none\b|\bselect-none\b/i.test(attrs)) {
+    if ((/^(td|dd|code|pre)$/i.test(name) || /\b(?:data-[\w-]+|id|value|amount|identifier|record|[\w-]+-id)\b/i.test(attrs)) &&
+      /user-?select\s*:\s*["']?none\b|\bselect-none\b/i.test(attrs)) {
       add("UIB-12", m.index, "blocked data selection");
     }
     // UIB-28: Missing <img> alt text or unlabelled icon-only <button> (deterministic a11y).
@@ -239,7 +268,8 @@ export function craftHits(source: string, dna: boolean, sealed: boolean, legacyL
       add("UIB-18", m.index, "hover-only opacity reveal lacks keyboard focus companion");
     }
     if (!bank) {
-      if (classValue.split(/\s+/).some((t) => FIGURE.test(t) && !/input|field|label|form|picker|select|btn|button/i.test(t)) && !NUMERIC.test(attrs)) add("UIB-16", m.index, "money or KPI figure lacks tabular-nums");
+      if (classValue.split(/\s+/).some((t) => FIGURE.test(t) && !/input|field|label|form|picker|select|btn|button/i.test(t)) &&
+        !NUMERIC.test(attrs)) add("UIB-16", m.index, "money or KPI figure lacks tabular-nums");
     }
     const px = (key: string): number | undefined => {
       const value = new RegExp("\\b" + key + "\\s*:\\s*['\"]?(\\d+(?:\\.\\d+)?)(?:px)?(?=['\";,}\\s]|$)", "i").exec(attrs)?.[1];
@@ -275,14 +305,17 @@ const declarations = (body: string): Map<string, string> => {
   const out = new Map<string, string>();
   for (const part of body.split(/[;,](?![^()]*\))/)) {
     const at = part.indexOf(":");
-    if (at > 0) out.set(part.slice(0, at).trim().replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()).replace(/^["']/, ""), part.slice(at + 1).trim().replace(/^["']|["']$/g, ""));
+    if (at > 0) out.set(part.slice(0, at).trim().replace(/[A-Z]/g, (c) =>
+      "-" + c.toLowerCase()).replace(/^["']/, ""), part.slice(at + 1).trim().replace(/^["']|["']$/g, ""));
   }
   return out;
 };
 
 const timeMs = (value: string, unit: string): number => (unit === "s" ? Number(value) * 1000 : Number(value));
 const TIME = /(?<![\w.-])(\d*\.?\d+)(ms|s)\b/;
-const INTERACTIVE = /:(?:hover|focus|focus-visible|active)\b|(?:^|[\s,>+~])(?:button|a|summary|select|input)\b|\[role=["']?(?:button|link|tab|switch|menuitem)|\.(?:ui-)?(?:btn|button|link|tab|toggle|chip|menu-?item)\b/i;
+const INTERACTIVE_A = /:(?:hover|focus|focus-visible|active)\b|(?:^|[\s,>+~])(?:button|a|summary|select|input)\b/i;
+const INTERACTIVE_B = /\[role=["']?(?:button|link|tab|switch|menuitem)|\.(?:ui-)?(?:btn|button|link|tab|toggle|chip|menu-?item)\b/i;
+const isInteractive = (sel: string): boolean => INTERACTIVE_A.test(sel) || INTERACTIVE_B.test(sel);
 const GEOMETRY = "width|height|top|left|right|bottom|inset|margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|max-height|max-width";
 const GEOMETRY_RE = new RegExp("(?<![\\w-])(?:" + GEOMETRY + ")(?![\\w-])", "i");
 const STEPPED = /\bsteps?\(|\bstep-(?:start|end)\b|cubic-bezier\(\s*0\s*,\s*0\s*,\s*1\s*,\s*1\s*\)/i;
@@ -296,43 +329,55 @@ function motionHits(source: string): { rule: "UIB-22" | "UIB-23"; offset: number
     const base = m.index + (m[0].indexOf("{") + 1);
     const keyframe = /^(?:from|to|\d+(?:\.\d+)?%)(?:\s*,\s*(?:from|to|\d+(?:\.\d+)?%))*$/.test(selector);
     if (keyframe) {
-      for (const p of body.matchAll(new RegExp("(?<![\\w-])(" + GEOMETRY + ")\\s*:", "gi"))) out.push({ rule: "UIB-23", offset: base + p.index, message: `keyframe animates ${p[1] ?? "geometry"}; use transform or opacity` });
+      for (const p of body.matchAll(new RegExp("(?<![\\w-])(" + GEOMETRY + ")\\s*:", "gi"))) out.push({ rule: "UIB-23", offset: base + p.index,
+        message: `keyframe animates ${p[1] ?? "geometry"}; use transform or opacity` });
       continue;
     }
     if (EXEMPT_MOTION.test(selector)) continue; // progress, meter, spinner and skeleton legitimately animate size
-    const interactive = INTERACTIVE.test(selector);
+    const interactive = isInteractive(selector);
     const bodyAt = (needle: string): number => base + Math.max(0, body.indexOf(needle));
     const property = /(?<![\w-])transition-property\s*:\s*([^;]+)/i.exec(body)?.[1];
-    if (property !== undefined) for (const name of property.split(",")) if (GEOMETRY_RE.test(name.trim()) && /^[\w-]+$/.test(name.trim())) out.push({ rule: "UIB-23", offset: bodyAt("transition-property"), message: `transition animates ${name.trim()}; use transform or opacity` });
+    if (property !== undefined) for (const name of property.split(",")) if (GEOMETRY_RE.test(name.trim()) && /^[\w-]+$/.test(name.trim())) out.push({
+      rule: "UIB-23", offset: bodyAt("transition-property"), message: `transition animates ${name.trim()}; use transform or opacity` });
     const duration = /(?<![\w-])transition-duration\s*:\s*([^;]+)/i.exec(body)?.[1];
     if (duration !== undefined) for (const t of duration.split(",")) {
       const d = TIME.exec(t);
       if (d === null) continue;
       const v = timeMs(d[1] ?? "0", d[2] ?? "ms");
-      if (v > 650) out.push({ rule: "UIB-22", offset: bodyAt("transition-duration"), message: `transition lasts ${Math.round(v)}ms; keep interactive motion at 650ms or under` });
-      else if (v === 0 && interactive) out.push({ rule: "UIB-22", offset: bodyAt("transition-duration"), message: "instant transition snaps on an interactive element" });
+      if (v > 650) out.push({ rule: "UIB-22", offset: bodyAt("transition-duration"),
+        message: `transition lasts ${Math.round(v)}ms; keep interactive motion at 650ms or under` });
+      else if (v === 0 && interactive) out.push({ rule: "UIB-22", offset: bodyAt("transition-duration"),
+        message: "instant transition snaps on an interactive element" });
     }
     const easing = /(?<![\w-])transition-timing-function\s*:\s*([^;]+)/i.exec(body)?.[1];
-    if (easing !== undefined && interactive && STEPPED.test(easing)) out.push({ rule: "UIB-22", offset: bodyAt("transition-timing-function"), message: "stepped easing on an interactive element" });
+    if (easing !== undefined && interactive && STEPPED.test(easing)) out.push({ rule: "UIB-22", offset: bodyAt("transition-timing-function"),
+      message: "stepped easing on an interactive element" });
     const shorthand = /(?<![\w-])transition\s*:\s*([^;]+)/i.exec(body)?.[1];
     if (shorthand === undefined) continue;
     for (const item of shorthand.split(/,(?![^()]*\))/)) {
       const name = /^\s*([a-z-]+)/i.exec(item)?.[1] ?? "", t = TIME.exec(item);
-      if (name !== "" && name !== "all" && name !== "none" && GEOMETRY_RE.test(name) && name.length === (GEOMETRY_RE.exec(name)?.[0] ?? "").length) out.push({ rule: "UIB-23", offset: bodyAt("transition"), message: `transition animates ${name}; use transform or opacity` });
+      if (name !== "" && name !== "all" && name !== "none" && GEOMETRY_RE.test(name) &&
+        name.length === (GEOMETRY_RE.exec(name)?.[0] ?? "").length) out.push({ rule: "UIB-23", offset: bodyAt("transition"),
+          message: `transition animates ${name}; use transform or opacity` });
       if (t === null) continue;
       const v = timeMs(t[1] ?? "0", t[2] ?? "ms");
-      if (v > 650) out.push({ rule: "UIB-22", offset: bodyAt("transition"), message: `transition lasts ${Math.round(v)}ms; keep interactive motion at 650ms or under` });
-      else if (interactive && /^\s*[a-z-]+\s+0(?:ms|s)\b/i.test(item) && !/none/.test(item)) out.push({ rule: "UIB-22", offset: bodyAt("transition"), message: "instant transition snaps on an interactive element" });
-      else if (interactive && v > 0 && STEPPED.test(item)) out.push({ rule: "UIB-22", offset: bodyAt("transition"), message: "stepped easing on an interactive element" });
+      if (v > 650) out.push({ rule: "UIB-22", offset: bodyAt("transition"),
+        message: `transition lasts ${Math.round(v)}ms; keep interactive motion at 650ms or under` });
+      else if (interactive && /^\s*[a-z-]+\s+0(?:ms|s)\b/i.test(item) && !/none/.test(item)) out.push({ rule: "UIB-22", offset: bodyAt("transition"),
+        message: "instant transition snaps on an interactive element" });
+      else if (interactive && v > 0 && STEPPED.test(item)) out.push({ rule: "UIB-22", offset: bodyAt("transition"),
+        message: "stepped easing on an interactive element" });
     }
   }
   for (const m of calm.matchAll(/(?<![\w-])((?:[a-z0-9-]+:)*)duration-(\d+|\[[\d.]+m?s\])/g)) {
     if ((m[1] ?? "").includes("motion-reduce")) continue;
     const raw = m[2] ?? "0", v = raw.startsWith("[") ? timeMs(/[\d.]+/.exec(raw)?.[0] ?? "0", raw.endsWith("ms]") ? "ms" : "s") : Number(raw);
-    if (v > 650) out.push({ rule: "UIB-22", offset: m.index, message: `duration-${raw} lasts ${Math.round(v)}ms; keep interactive motion at 650ms or under` });
+    if (v > 650) out.push({ rule: "UIB-22", offset: m.index,
+      message: `duration-${raw} lasts ${Math.round(v)}ms; keep interactive motion at 650ms or under` });
   }
   for (const m of calm.matchAll(/(?<![\w-])transition-\[([^\]]+)\]/g)) {
-    const hit = (m[1] ?? "").split(",").find((n) => GEOMETRY_RE.test(n) && /^[\w-]+$/.test(n.trim()) && n.trim().length === (GEOMETRY_RE.exec(n)?.[0] ?? "").length);
+    const hit = (m[1] ?? "").split(",").find((n) => GEOMETRY_RE.test(n) && /^[\w-]+$/.test(n.trim()) &&
+      n.trim().length === (GEOMETRY_RE.exec(n)?.[0] ?? "").length);
     if (hit !== undefined) out.push({ rule: "UIB-23", offset: m.index, message: `transition animates ${hit.trim()}; use transform or opacity` });
   }
   for (const m of calm.matchAll(/\banimate\s*=\s*\{\{([^}]*)\}\}|\banimate\(\s*[^,()]+,\s*\{([^}]*)\}/g)) {
@@ -342,9 +387,12 @@ function motionHits(source: string): { rule: "UIB-22" | "UIB-23"; offset: number
   return out;
 }
 
-const DECLINE_TEXT = /^\s*(?:no(?:,?\s+thanks?)?|cancel|decline|not now|maybe later|reject|dismiss|skip|opt[- ]?out|unsubscribe|i(?:'| a)?m not interested|continue without \w+)\b[^.]{0,24}$/i;
+const DECLINE_TEXT_A = /^\s*(?:no(?:,?\s+thanks?)?|cancel|decline|not now|maybe later|reject|dismiss|skip)\b[^.]{0,24}$/i;
+const DECLINE_TEXT_B = /^\s*(?:opt[- ]?out|unsubscribe|i(?:'| a)?m not interested|continue without \w+)\b[^.]{0,24}$/i;
+const isDeclineText = (s: string): boolean => DECLINE_TEXT_A.test(s) || DECLINE_TEXT_B.test(s);
 const DECLINE_CLASS = /(?:^|[-_ ])(?:decline|dismiss|cancel|reject|no-?thanks|opt-?out|skip|later)(?:$|[-_ ])/i;
-const CONFIRM_TEXT = /^\s*(?:yes|accept|agree|confirm|continue|subscribe|upgrade|buy|allow|ok|okay|sign up|get started|start|join|save|claim|activate|enable)\b/i;
+const CONFIRM_TEXT =
+  /^\s*(?:yes|accept|agree|confirm|continue|subscribe|upgrade|buy|allow|ok|okay|sign up|get started|start|join|save|claim|activate|enable)\b/i;
 const CONFIRM_CLASS = /(?:^|[-_ ])(?:primary|confirm|accept|cta|subscribe)(?:$|[-_ ])/i;
 
 /** UIB-21: a decline control styled below readable APCA, faint, or tiny beside a prominent confirm. */
@@ -372,7 +420,8 @@ function darkPatternHits(source: string): Spot[] {
   }
   const style = (classes: readonly string[], inline: string): Map<string, string> => {
     const merged = new Map<string, string>();
-    for (const r of rules) if (classes.some((c) => c !== "" && new RegExp("\\." + c.replace(/[^\w-]/g, "\\$&") + "(?![\\w-])").test(r.selector))) for (const [k, v] of r.decls) merged.set(k, v);
+    for (const r of rules) if (classes.some((c) => c !== "" && new RegExp("\\." + c.replace(/[^\w-]/g,
+      "\\$&") + "(?![\\w-])").test(r.selector))) for (const [k, v] of r.decls) merged.set(k, v);
     for (const [k, v] of declarations(inline)) merged.set(k, v);
     for (const c of classes) {
       const opacity = /^opacity-(\d+)$/.exec(c)?.[1], size = /^text-\[(\d+(?:\.\d+)?)px\]$/.exec(c)?.[1];
@@ -401,13 +450,14 @@ function darkPatternHits(source: string): Spot[] {
     const cls = /\b(?:class|className)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{[`"']([^`"']*)[`"']\})/.exec(attrs);
     const inline = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\{([^}]*)\}\})/.exec(attrs);
     const classes = (cls?.[1] ?? cls?.[2] ?? cls?.[3] ?? "").split(/\s+/).filter(Boolean);
-    units.push({ offset: m.index, text: (m[3] ?? "").replace(/<[^>]*>|\{[^}]*\}/g, " ").replace(/\s+/g, " ").trim(), classes, d: style(classes, inline?.[1] ?? inline?.[2] ?? inline?.[3] ?? "") });
+    units.push({ offset: m.index, text: (m[3] ?? "").replace(/<[^>]*>|\{[^}]*\}/g, " ").replace(/\s+/g, " ").trim(), classes, d: style(classes,
+      inline?.[1] ?? inline?.[2] ?? inline?.[3] ?? "") });
   }
   const confirmed = units.some((u) => (CONFIRM_TEXT.test(u.text) || u.classes.some((c) => CONFIRM_CLASS.test(c))) && faint(u.d) === null);
   if (!confirmed) return [];
   const out: Spot[] = [];
   for (const u of units) {
-    if (!DECLINE_TEXT.test(u.text) && !u.classes.some((c) => DECLINE_CLASS.test(c))) continue;
+    if (!isDeclineText(u.text) && !u.classes.some((c) => DECLINE_CLASS.test(c))) continue;
     const why = faint(u.d);
     if (why !== null) out.push({ offset: u.offset, message: `decline control is hidden (${why}) beside a prominent confirm` });
   }

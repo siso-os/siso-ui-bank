@@ -30,7 +30,9 @@ import { craftHits } from "./craft.core.ts";
 import { GAP_ID, readModuleSeal } from "../shared/core/shared.api.ts";
 import type { GapInput } from "../shared/index.ts";
 
-export type RuleId = "UIB-01" | "UIB-02" | "UIB-03" | "UIB-04" | "UIB-05" | "UIB-06" | "UIB-07" | "UIB-08" | "UIB-09" | "UIB-10" | "UIB-11" | "UIB-12" | "UIB-13" | "UIB-14" | "UIB-15" | "UIB-16" | "UIB-17" | "UIB-18" | "UIB-19" | "UIB-20" | "UIB-21" | "UIB-22" | "UIB-23" | "UIB-24" | "UIB-25" | "UIB-26" | "UIB-27" | "UIB-28" | "UIB-29" | "UIB-30" | "UIB-31";
+export type RuleId = "UIB-01" | "UIB-02" | "UIB-03" | "UIB-04" | "UIB-05" | "UIB-06" | "UIB-07" | "UIB-08" | "UIB-09" | "UIB-10" | "UIB-11" | "UIB-12" |
+  "UIB-13" | "UIB-14" | "UIB-15" | "UIB-16" | "UIB-17" | "UIB-18" | "UIB-19" | "UIB-20" | "UIB-21" | "UIB-22" | "UIB-23" | "UIB-24" | "UIB-25" | "UIB-26" |
+    "UIB-27" | "UIB-28" | "UIB-29" | "UIB-30" | "UIB-31";
 export type Finding = { rule: RuleId; file: string; line: number; message: string; suggest: string };
 export type ExceptionUse = { gapId: string; reason: string; line: number; suppressed: Finding[] };
 export type ScanResult = { file: string; sealed: boolean; findings: Finding[]; exceptions: ExceptionUse[]; gapInputs: GapInput[] };
@@ -66,7 +68,8 @@ export const RULES: Readonly<Record<RuleId, { suggest: string; organ: string | n
   "UIB-28": { suggest: "add alt=\"...\" (or alt=\"\" for decorative images) on images and aria-label on icon-only buttons", organ: null },
   "UIB-29": { suggest: "render structured React/DOM nodes instead of raw HTML sinks (or sanitize with a signed gap)", organ: null },
   "UIB-30": { suggest: "pair target=\"_blank\" links with rel=\"noopener noreferrer\" to block reverse tabnabbing", organ: null },
-  "UIB-31": { suggest: "replace scaffold placeholder copy and stamped template clones with genuinely distinct domain layout and verified copy", organ: null },
+  "UIB-31": { suggest: "replace scaffold placeholder copy and stamped template clones with genuinely distinct domain layout and verified copy",
+    organ: null },
 };
 
 const UI_EXT = /\.(tsx|jsx|vue|svelte|html)$/i;
@@ -145,7 +148,8 @@ function detect(file: string, lines: readonly string[], sealedOrgan: boolean): R
     if (ui && !bank) {
       const overlay = /\bfixed\b/.test(line) && /\binset-0\b/.test(line) && /\bz-(50|\[\d+\])/.test(window(i, 1, 1));
       const dialog = /role\s*=\s*\{?["'](dialog|alertdialog)["']|aria-modal\s*=/.test(line);
-      if (overlay || dialog) hits.push({ rule: "UIB-04", line: n, message: overlay ? "hand-rolled fixed overlay modal/drawer" : "hand-rolled role=dialog" });
+      if (overlay || dialog) hits.push({ rule: "UIB-04", line: n,
+        message: overlay ? "hand-rolled fixed overlay modal/drawer" : "hand-rolled role=dialog" });
     }
     if ((ui || style) && !isDnaPath(file)) {
       const outside = line.replace(/--(?:ui|dna)-[\w-]+\s*:[^;{}]+;?/g, "");
@@ -209,7 +213,8 @@ export function scanSource(file: string, source: string, repoId = "local"): Scan
   const rawLines = source.split("\n");
   const seal = readModuleSeal(source);
   const hits = detect(file, lines, seal.state === "valid");
-  if (seal.state === "broken") hits.push({ rule: "UIB-07", line: 1, message: "broken siso-ui-bank seal: a compiled module was edited by hand (recompile from its spec, or log a gap)" });
+  if (seal.state === "broken") hits.push({ rule: "UIB-07", line: 1,
+    message: "broken siso-ui-bank seal: a compiled module was edited by hand (recompile from its spec, or log a gap)" });
   const hatches = readHatches(rawLines);
   const findings: Finding[] = [];
   const uses = new Map<number, ExceptionUse>();
@@ -223,7 +228,8 @@ export function scanSource(file: string, source: string, repoId = "local"): Scan
     uses.set(hatch.line, use);
   }
   for (const hatch of hatches) {
-    if (!hatch.valid) findings.push({ rule: "UIB-07", file, line: hatch.line, message: `unsigned escape hatch: ${hatch.problem}`, suggest: RULES["UIB-07"].suggest });
+    if (!hatch.valid) findings.push({ rule: "UIB-07", file, line: hatch.line,
+      message: `unsigned escape hatch: ${hatch.problem}`, suggest: RULES["UIB-07"].suggest });
   }
   const ordered = findings.toSorted((a, b) => a.line - b.line || (a.rule < b.rule ? -1 : 1));
   const exceptions = [...uses.values()].toSorted((a, b) => a.line - b.line);

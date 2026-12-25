@@ -35,7 +35,8 @@ describe("examples: three multi-organ apps from tiny JSON", () => {
       });
       it("every page is complete, landmarked, responsive and has a React twin", () => {
         for (const [name, html] of pages) {
-          for (const needle of ['name="viewport"', 'role="banner"', "<main ", "@media (max-width: 640px)", "data-testid=\"screen-", "data-organ=\""]) assert.ok(html.includes(needle), `${name}: ${needle}`);
+          for (const needle of ['name="viewport"', 'role="banner"', "<main ", "@media (max-width: 640px)", "data-testid=\"screen-",
+            "data-organ=\""]) assert.ok(html.includes(needle), `${name}: ${needle}`);
           assert.equal(html.match(/<h1>/g)?.length, 1, `${name}: one h1`);
           assert.doesNotMatch(html, /<script|undefined|NaN|\[object Object\]/, name);
         }

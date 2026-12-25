@@ -15,7 +15,8 @@ describe("contract: money is integer minor units", () => {
     assert.equal(toMinor(1999), 1999n);
     assert.equal(toMinor("-42"), -42n);
     assert.equal(toMinor(10n ** 20n), 10n ** 20n);
-    for (const bad of [19.99, 0.1, Number.MAX_SAFE_INTEGER + 2, "1.5", "1e3", Number.NaN, Infinity, null, {}]) assert.throws(() => toMinor(bad), MoneyError);
+    for (const bad of [19.99, 0.1, Number.MAX_SAFE_INTEGER + 2, "1.5", "1e3", Number.NaN, Infinity, null, {}]) assert.throws(() => toMinor(bad),
+      MoneyError);
   });
   it("formats with ISO 4217 digits and grouping, exactly, past 2^53", () => {
     assert.equal(formatMinor(toMinor(123456), USD), "$1,234.56");
@@ -53,7 +54,8 @@ describe("contract: Bedrock entity:action capabilities, never roles", () => {
   it("accepts entity:action and rejects role names and other grammars", () => {
     assert.ok(isCapability("ledger_line:list"));
     assert.ok(isCapability("approval:update"));
-    for (const bad of ["admin", "owner", "ledger.read", "Ledger:list", "ledger:decide", "ledger:", ":list", 42]) assert.equal(isCapability(bad), false, String(bad));
+    for (const bad of ["admin", "owner", "ledger.read", "Ledger:list", "ledger:decide", "ledger:", ":list", 42]) assert.equal(isCapability(bad), false,
+      String(bad));
     assert.throws(() => parseCapability("admin"), /no role names/);
   });
   it("tells writes from reads", () => {
@@ -85,7 +87,8 @@ describe("contract: text, JSON and dates", () => {
   it("escapes HTML and flags unsafe labels", () => {
     assert.equal(escapeHtml(`<a href="x" onclick='y'>&\``), "&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&#96;");
     assert.ok(isSafeLabel("Monthly retainer (USD)"));
-    for (const bad of ["<script>alert(1)</script>", "x onerror=alert(1)", "javascript:alert(1)", "&lt;b&gt;", "tab\u0007bell", "`${x}`"]) assert.equal(isSafeLabel(bad), false, bad);
+    for (const bad of ["<script>alert(1)</script>", "x onerror=alert(1)", "javascript:alert(1)", "&lt;b&gt;", "tab\u0007bell",
+      "`${x}`"]) assert.equal(isSafeLabel(bad), false, bad);
   });
   it("parseJson wraps syntax errors in a typed error", () => {
     assert.deepEqual(parseJson('{"a":1}'), { a: 1 });
@@ -138,7 +141,9 @@ describe("a figure carries its unit, so its name does not", () => {
     assert.equal(formatCell(f, 225), "2.25%");
   });
   it("a graph field is named without its unit, and a form says it", () => {
-    const edg = parseEdg({ edg: 2, name: "x", schema: "x", tenant: "t_id", idempotency: true, audit: true, cursorPagination: true, tiers: { owner: "privileged" }, entities: { job: { path: "/jobs", table: "jobs", primaryKey: "id", fields: { id: "uuid public generated", done_bp: "int internal nullable", length_minutes: "int internal nullable" }, scopes: { all_rows: "" }, rules: ["allow owner * * @all_rows"] } } });
+    const edg = parseEdg({ edg: 2, name: "x", schema: "x", tenant: "t_id", idempotency: true, audit: true, cursorPagination: true, tiers: {
+      owner: "privileged" }, entities: { job: { path: "/jobs", table: "jobs", primaryKey: "id", fields: { id: "uuid public generated",
+        done_bp: "int internal nullable", length_minutes: "int internal nullable" }, scopes: { all_rows: "" }, rules: ["allow owner * * @all_rows"] } } });
     const [, done, length] = edg.entities["job"]?.fields ?? [];
     assert.deepEqual([done?.label, length?.label], ["Done", "Length"]);
     assert.ok(length !== undefined && inputLabel(length) === "Length, in minutes");

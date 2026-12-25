@@ -12,7 +12,7 @@
 // Verify mode: node bin/run-crucible.ts --verify <crucible-receipt.json> [--require-hmac]  (exit 0 valid, 1 invalid).
 // Without $SISO_CRUCIBLE_KEY the seal is plain sha256: tamper-evident, not authentic. --require-hmac refuses it.
 import { createServer } from "node:http";
-import type { Server } from "node:http";
+import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,8 @@ import { parseJson } from "../packages/contract/index.ts";
 import { compileApp } from "../packages/compiler/index.ts";
 import { PRESET_IDS } from "../packages/dna/index.ts";
 import { isRecord, sha256Hex } from "../packages/shared/index.ts";
-import { auditLayout, buildReceipt, cap, horizontalOverflow, isTheme, judge, layoutExpression, measureExpression, missingAxLabels, pageStem, readLayout, readMeasure, readSalient, THEMES, verifyReceipt, verifySaliency, VIEWPORTS } from "../packages/crucible/index.ts";
+import { auditLayout, buildReceipt, cap, horizontalOverflow, isTheme, judge, layoutExpression, measureExpression, missingAxLabels, pageStem, readLayout,
+  readMeasure, readSalient, THEMES, verifyReceipt, verifySaliency, VIEWPORTS } from "../packages/crucible/index.ts";
 import type { CrucibleReceipt, JudgedRun, PageMetrics, PageRun, Theme, Viewport } from "../packages/crucible/index.ts";
 import { launchChrome } from "./cdp.ts";
 import type { Browser, CdpEvent } from "./cdp.ts";
@@ -42,7 +43,7 @@ const TYPES: Readonly<Record<string, string>> = {
 /** Static loopback server rooted at `dir`; refuses anything that resolves outside it. */
 export async function serveDir(dir: string): Promise<{ origin: string; close: () => Promise<void> }> {
   const root = resolve(dir);
-  const server: Server = createServer(async (req, res) => {
+  const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     let path: string;
     try {
       path = decodeURIComponent(new URL(req.url ?? "/", "http://127.0.0.1").pathname);
@@ -61,11 +62,15 @@ export async function serveDir(dir: string): Promise<{ origin: string; close: ()
       return;
     }
     res.writeHead(200, { "content-type": TYPES[extname(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-store" }).end(body);
+  };
+  const server: Server = createServer((req, res) => {
+    void handle(req, res).catch(() => { if (!res.headersSent) res.writeHead(500).end(); });
   });
   await new Promise<void>((done) => { server.listen(0, "127.0.0.1", done); });
   const address = server.address();
   if (address === null || typeof address === "string") throw new Error("SERVER_NO_PORT");
-  return { origin: `http://127.0.0.1:${address.port}`, close: () => new Promise<void>((done) => { server.closeAllConnections(); server.close(() => done()); }) };
+  return { origin:
+    `http://127.0.0.1:${address.port}`, close: () => new Promise<void>((done) => { server.closeAllConnections(); server.close(() => done()); }) };
 }
 
 export async function listHtml(dir: string): Promise<string[]> {
@@ -92,7 +97,8 @@ const str = (value: unknown): string => (typeof value === "string" ? value : val
 const pause = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
 
 /** One page at one viewport and theme in a fresh, isolated browser context. */
-export async function runPage(browser: Browser, origin: string, page: string, viewport: Viewport, outDir: string, theme: Theme = "light"): Promise<PageRun> {
+export async function runPage(browser: Browser, origin: string, page: string, viewport: Viewport, outDir: string,
+  theme: Theme = "light"): Promise<PageRun> {
   const { cdp } = browser;
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
@@ -108,16 +114,20 @@ export async function runPage(browser: Browser, origin: string, page: string, vi
       const args = Array.isArray(p["args"]) ? p["args"] : [];
       consoleErrors.push(args.map((arg: unknown) => str(at(arg, "value") ?? at(arg, "description"))).join(" "));
     }
-    if (event.method === "Log.entryAdded" && at(p, "entry", "level") === "error") consoleErrors.push(`${str(at(p, "entry", "source"))}: ${str(at(p, "entry", "text"))}`);
-    if (event.method === "Runtime.exceptionThrown") pageErrors.push(str(at(p, "exceptionDetails", "exception", "description") ?? at(p, "exceptionDetails", "text")));
+    if (event.method === "Log.entryAdded" && at(p, "entry", "level") === "error") consoleErrors.push(`${str(at(p, "entry", "source"))}: ${str(at(p, "entry",
+      "text"))}`);
+    if (event.method === "Runtime.exceptionThrown") pageErrors.push(str(at(p, "exceptionDetails", "exception", "description") ?? at(p, "exceptionDetails",
+      "text")));
   });
   const evaluate = async (expression: string): Promise<unknown> => {
-    const answer = await send<{ result?: { value?: unknown }; exceptionDetails?: { text?: string } }>("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    const answer = await send<{ result?: { value?: unknown }; exceptionDetails?: { text?: string } }>("Runtime.evaluate", { expression, returnByValue: true,
+      awaitPromise: true });
     if (answer.exceptionDetails) throw new Error(`EVAL: ${answer.exceptionDetails.text ?? "exception"}`);
     return answer.result?.value;
   };
 
-  const metrics: PageMetrics = { brokenImages: 0, consoleErrors: 0, pageErrors: 0, horizontalOverflowPx: 0, clippedInteractiveCount: 0, ariaMissingLabels: 0, contrastFailures: 0, interactiveCount: 0, keyboardReachableCount: 0, renderMs: null };
+  const metrics: PageMetrics = { brokenImages: 0, consoleErrors: 0, pageErrors: 0, horizontalOverflowPx: 0, clippedInteractiveCount: 0,
+    ariaMissingLabels: 0, contrastFailures: 0, interactiveCount: 0, keyboardReachableCount: 0, renderMs: null };
   const craft: Partial<PageRun["evidence"]> = {};
   let brokenImages: string[] = [];
   let clipped: string[] = [];
@@ -137,14 +147,17 @@ export async function runPage(browser: Browser, origin: string, page: string, vi
     if (nav.errorText) throw new Error(`navigate: ${nav.errorText}`);
     await loaded;
     // Settle: fonts, two frames, and a beat for late timers that log errors.
-    await evaluate("Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1000))]).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))");
+    await evaluate(
+      "Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1000))]).then(() => new Promise((r) => requestAnimationFrame(() => " +
+        "requestAnimationFrame(() => r(true)))))");
     await pause(150);
 
     const measure = readMeasure(await evaluate(measureExpression(viewport.width)));
     metrics.horizontalOverflowPx = Math.max(0, Math.round(horizontalOverflow(measure)));
     metrics.interactiveCount = measure.interactiveCount;
     metrics.brokenImages = measure.brokenImages;
-    for (const key of ["verticalRails", "inkRatio", "quadrantBalance", "apcaFailures", "tabularFailures", "copyFailures"] as const) metrics[key] = measure[key];
+    for (const key of ["verticalRails", "inkRatio", "quadrantBalance", "apcaFailures", "tabularFailures",
+      "copyFailures"] as const) metrics[key] = measure[key];
     for (const key of ["apca", "tabular", "copy"] as const) craft[key] = cap(measure[key]);
     brokenImages = measure.brokenImageItems;
     clipped = measure.clipped;
@@ -169,7 +182,8 @@ export async function runPage(browser: Browser, origin: string, page: string, vi
     screenshot = { file: relative(ROOT, file).split(sep).join("/"), sha256: sha256Hex(png), bytes: png.length };
 
     // Real keyboard traversal: Tab from the top of the document, record every distinct control reached.
-    await evaluate("(() => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); window.focus(); return true; })()");
+    await evaluate(
+      "(() => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); window.focus(); return true; })()");
     const reached = new Set<string>();
     const presses = Math.min(measure.interactiveCount + 1, 50);
     for (let i = 0; i < presses; i += 1) {
@@ -185,7 +199,8 @@ export async function runPage(browser: Browser, origin: string, page: string, vi
   } finally {
     off();
     await cdp.send("Target.closeTarget", { targetId }).catch((error: unknown) => { process.stderr.write(`crucible: closeTarget: ${String(error)}\n`); });
-    await cdp.send("Target.disposeBrowserContext", { browserContextId }).catch((error: unknown) => { process.stderr.write(`crucible: disposeBrowserContext: ${String(error)}\n`); });
+    await cdp.send("Target.disposeBrowserContext", { browserContextId }).catch((error: unknown) => {
+      process.stderr.write(`crucible: disposeBrowserContext: ${String(error)}\n`); });
   }
   metrics.brokenImages = brokenImages.length;
   metrics.consoleErrors = consoleErrors.length;
@@ -196,7 +211,8 @@ export async function runPage(browser: Browser, origin: string, page: string, vi
   if (metrics.renderMs !== null) metrics.renderMs = Math.round(metrics.renderMs * 10) / 10;
   return {
     page, viewport: viewport.name, theme, metrics, screenshot,
-    evidence: { ...craft, brokenImages: cap(brokenImages), consoleErrors: cap(consoleErrors), pageErrors: cap(pageErrors), clipped: cap(clipped), ariaMissing: cap(ariaMissing), contrast: cap(contrast), loadError },
+    evidence: { ...craft, brokenImages: cap(brokenImages), consoleErrors: cap(consoleErrors), pageErrors: cap(pageErrors), clipped: cap(clipped),
+      ariaMissing: cap(ariaMissing), contrast: cap(contrast), loadError },
   };
 }
 
@@ -251,7 +267,8 @@ export async function buildCruciblePages(dir: string): Promise<string[]> {
   const src = join(ROOT, "examples", "agency-ops");
   const read = (p: string): unknown => parseJson(readFileSync(join(src, p), "utf8"), p);
   for (const dna of PRESET_IDS) {
-    const app = compileApp({ edg: read("edg.json"), brand: { preset: dna }, data: read("data.json"), title: `${dna} showcase`, screens: SHOWCASE_SCREENS.map((s) => read(`screens/${s}.spec.json`)) });
+    const app = compileApp({ edg: read("edg.json"), brand: { preset: dna }, data: read("data.json"),
+      title: `${dna} showcase`, screens: SHOWCASE_SCREENS.map((s) => read(`screens/${s}.spec.json`)) });
     await emit(`showcase-${dna}`, app.files);
   }
   return pages.toSorted();
@@ -321,7 +338,10 @@ export function parseCrucibleArgs(args: readonly string[]): Pick<CrucibleOptions
 const row = (r: JudgedRun): string => {
   const m = r.metrics;
   const tag = `${r.viewport}/${r.theme ?? "light"}`;
-  return `${r.pass ? "PASS" : "FAIL"}  ${r.page.padEnd(40)} @${tag.padEnd(10)} overflow=${m.horizontalOverflowPx}px brokenImg=${m.brokenImages ?? 0} console=${m.consoleErrors} page=${m.pageErrors} clipped=${m.clippedInteractiveCount} aria=${m.ariaMissingLabels} contrast=${m.contrastFailures} uicrit~${m.uicritFailures ?? 0} saliency~${m.saliencyFailures ?? 0} tab=${m.keyboardReachableCount}/${m.interactiveCount} render=${m.renderMs ?? "?"}ms png=${r.screenshot?.file ?? "-"}`;
+  return `${r.pass ? "PASS" : "FAIL"}  ${r.page.padEnd(40)} @${tag.padEnd(10)} overflow=${m.horizontalOverflowPx}px brokenImg=${
+    m.brokenImages ?? 0} console=${m.consoleErrors} page=${m.pageErrors} clipped=${m.clippedInteractiveCount} aria=${m.ariaMissingLabels} contrast=${
+      m.contrastFailures} uicrit~${m.uicritFailures ?? 0} saliency~${m.saliencyFailures ?? 0} tab=${m.keyboardReachableCount}/${
+        m.interactiveCount} render=${m.renderMs ?? "?"}ms png=${r.screenshot?.file ?? "-"}`;
 };
 
 export type ReceiptCheck = { ok: boolean; alg: string; reason: string };
@@ -360,16 +380,20 @@ async function main(argv: readonly string[] = []): Promise<number> {
   const problems = checkControls(controls.runs);
   const brokenTotal = controls.runs.filter((r) => r.page === "broken.html").length;
   const cleanTotal = controls.runs.filter((r) => r.page === "clean.html").length;
-  process.stdout.write(`controls: ${controls.runs.filter((r) => r.page === "broken.html" && !r.pass).length}/${brokenTotal} planted-defect runs failed as required, ${controls.runs.filter((r) => r.page === "clean.html" && r.pass).length}/${cleanTotal} clean runs passed\n`);
+  process.stdout.write(`controls: ${controls.runs.filter((r) => r.page === "broken.html" && !r.pass).length}/${
+    brokenTotal} planted-defect runs failed as required, ${controls.runs.filter((r) => r.page === "clean.html" && r.pass).length}/${
+      cleanTotal} clean runs passed\n`);
   if (problems.length > 0) { for (const p of problems) process.stdout.write(`  CONTROL ${p}\n`); return 2; }
   const pages = await buildCruciblePages(PAGES);
   const { receipt, receiptPath } = await runPages(PAGES, pages, SHOWCASE, opts);
-  process.stdout.write(`crucible: ${receipt.browser}; ${pages.length} pages x ${activeViewports.map((v) => `${v.width}x${v.height}`).join(" + ")} x ${activeThemes.join("+")}\n`);
+  process.stdout.write(`crucible: ${receipt.browser}; ${pages.length} pages x ${activeViewports.map((v) => `${v.width}x${
+    v.height}`).join(" + ")} x ${activeThemes.join("+")}\n`);
   for (const r of receipt.runs) {
     process.stdout.write(`${row(r)}\n`);
     for (const f of r.failures) process.stdout.write(`        - ${f}\n`);
   }
-  process.stdout.write(`crucible: ${receipt.summary.passed}/${receipt.summary.runs} passed; receipt ${relative(ROOT, receiptPath)} seal ${receipt.seal.alg}:${receipt.seal.digest.slice(0, 16)}\n`);
+  process.stdout.write(`crucible: ${receipt.summary.passed}/${receipt.summary.runs} passed; receipt ${relative(ROOT, receiptPath)} seal ${
+    receipt.seal.alg}:${receipt.seal.digest.slice(0, 16)}\n`);
   return receipt.pass ? 0 : 1;
 }
 

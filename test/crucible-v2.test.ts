@@ -33,7 +33,8 @@ test("microcopy spots filler and lengthy actions without penalising useful label
 
 test("Chrome probe validates evidence before judging each craft defect", () => {
   checkProbeSyntax(measureExpression(390));
-  const raw = { scrollWidth: 390, innerWidth: 390, viewportWidth: 390, interactiveCount: 0, verticalRails: 8, inkRatio: 0.2, quadrantBalance: 1, apca: [], tabular: [], copy: [] };
+  const raw = { scrollWidth: 390, innerWidth: 390, viewportWidth: 390, interactiveCount: 0, verticalRails: 8, inkRatio: 0.2, quadrantBalance: 1, apca: [],
+    tabular: [], copy: [] };
   assert.throws(() => readMeasure({ ...raw, apca: [true] }), /INVALID/);
   assert.throws(() => readMeasure({ ...raw, inkRatio: NaN }), /GEOMETRY/);
   const page = (over: Partial<PageMetrics>): PageRun => ({

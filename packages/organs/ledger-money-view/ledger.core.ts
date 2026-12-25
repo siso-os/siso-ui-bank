@@ -96,7 +96,8 @@ export function rollup(s: LedgerState): Rollup[] {
   }
   return [...buckets.entries()]
     .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([period, b]) => ({ period, inflow: b.inflow as MinorUnits, outflow: b.outflow as MinorUnits, net: (b.inflow + b.outflow) as MinorUnits, count: b.count }));
+    .map(([period, b]) => ({ period, inflow: b.inflow as MinorUnits, outflow: b.outflow as MinorUnits, net: (b.inflow + b.outflow) as MinorUnits,
+      count: b.count }));
 }
 
 export function totals(s: LedgerState): { inflow: MinorUnits; outflow: MinorUnits; net: MinorUnits; count: number } {
@@ -119,11 +120,13 @@ export function reconcile(s: LedgerState): Reconciliation {
     const id = String(r.values[txn.key] ?? "");
     groups.set(id, (groups.get(id) ?? 0n) + amountOf(s, r));
   }
-  const unbalanced = [...groups.entries()].filter(([, d]) => d !== 0n).toSorted(([a], [b]) => (a < b ? -1 : 1)).map(([t, d]) => ({ txn: t, delta: d as MinorUnits }));
+  const unbalanced = [...groups.entries()].filter(([, d]) => d !== 0n).toSorted(([a], [b]) => (a < b ? -1 : 1)).map(([t, d]) => ({ txn: t,
+    delta: d as MinorUnits }));
   return { total, delta: total, balanced: unbalanced.length === 0 && total === 0n, unbalanced };
 }
 
-export const isSealed = (s: LedgerState, r: Row): boolean => s.bind.receipt !== null && typeof r.values[s.bind.receipt.key] === "string" && r.values[s.bind.receipt.key] !== "";
+export const isSealed = (s: LedgerState, r: Row): boolean => s.bind.receipt !== null && typeof r.values[s.bind.receipt.key] === "string" &&
+  r.values[s.bind.receipt.key] !== "";
 
 export const currencyOf = (s: LedgerState): CurrencyCode => {
   const c = s.bind.amount.currency;

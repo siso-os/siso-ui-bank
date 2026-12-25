@@ -67,14 +67,24 @@ export interface OrganInput {
   readonly rows: readonly Row[];
 }
 
-const GOOD = /^(active|approved|cleared|complete|completed|confirmed|delivered|done|finished|live|ok|on_time|open|paid|passed|placed|posted|published|resolved|sealed|shipped|sold|up_to_date|won)$/;
-const WAIT = /^(awaiting|behind|conditions|draft|in_progress|in_review|money|on_hold|partial|paused|pending|processing|renewal|requested|review|scheduled|waiting|waiting_parts|warning)$/;
-const BAD = /^(blocked|cancelled|canceled|declined|error|expired|failed|lapsed|late|lost|no_show|one_way_door|overdue|refunded|rejected|reversed|voided)$/;
+const GOOD = new Set([
+  "active", "approved", "cleared", "complete", "completed", "confirmed", "delivered", "done", "finished", "live",
+  "ok", "on_time", "open", "paid", "passed", "placed", "posted", "published", "resolved", "sealed", "shipped",
+  "sold", "up_to_date", "won",
+]);
+const WAIT = new Set([
+  "awaiting", "behind", "conditions", "draft", "in_progress", "in_review", "money", "on_hold", "partial", "paused",
+  "pending", "processing", "renewal", "requested", "review", "scheduled", "waiting", "waiting_parts", "warning",
+]);
+const BAD = new Set([
+  "blocked", "cancelled", "canceled", "declined", "error", "expired", "failed", "lapsed", "late", "lost", "no_show",
+  "one_way_door", "overdue", "refunded", "rejected", "reversed", "voided",
+]);
 
 /** The colour a status word is shown in: good, waiting, wrong, or none when the word does not say. */
 export function chipTone(value: string): "positive" | "caution" | "negative" | "muted" {
   const v = value.toLowerCase().replace(/[\s-]+/g, "_");
-  return GOOD.test(v) ? "positive" : WAIT.test(v) ? "caution" : BAD.test(v) ? "negative" : "muted";
+  return GOOD.has(v) ? "positive" : WAIT.has(v) ? "caution" : BAD.has(v) ? "negative" : "muted";
 }
 
 /** A field whose value is a figure: set in even-width digits and lined up on the right. */
@@ -87,15 +97,18 @@ export const isStatusField = (f: FieldDef): boolean => f.kind === "enum" && /(^|
 const chip = (value: string, text: string): string => `<span class="ui-chip ui-chip--${chipTone(value)}">${text}</span>`;
 
 /** Up to two letters that stand for a name, for the tile beside it. */
-export const initials = (name: string): string => name.split(/[^\p{L}\p{N}]+/u).filter((w) => w !== "" && !/^(and|of|the)$/i.test(w)).slice(0, 2).map((w) => (Array.from(w)[0] ?? "").toUpperCase()).join("");
+export const initials = (name: string): string => name.split(/[^\p{L}\p{N}]+/u).filter((w) => w !== "" && !/^(and|of|the)$/i.test(w)).slice(0, 2).map((w) =>
+  (Array.from(w)[0] ?? "").toUpperCase()).join("");
 
 export const cellOf = (row: Row, key: string): CellValue => row.values[key] ?? null;
 export const esc = escapeHtml;
 /** A field's name where a person types into it: the unit is said, because no figure beside it says it yet. */
-export const inputLabel = (f: FieldDef): string => (f.unit === "count" ? f.label : `${f.label}, in ${f.unit === "minutes" ? "minutes" : "hundredths of a percent"}`);
+export const inputLabel = (f: FieldDef): string => (f.unit === "count" ? f.label : `${f.label}, in ${
+  f.unit === "minutes" ? "minutes" : "hundredths of a percent"}`);
 export const show = (f: FieldDef, row: Row): string => escapeHtml(showCell(f, row));
 /** The cell as a reader sees it: a status is a chip, everything else is its text. */
-export const cell = (f: FieldDef, row: Row): string => (isStatusField(f) && cellOf(row, f.key) !== null ? chip(String(cellOf(row, f.key)), show(f, row)) : show(f, row));
+export const cell = (f: FieldDef, row: Row): string => (isStatusField(f) && cellOf(row, f.key) !== null ? chip(String(cellOf(row, f.key)), show(f,
+  row)) : show(f, row));
 
 /** Attribute list from pairs; values are escaped, null/false pairs are dropped. */
 export function attrs(pairs: Readonly<Record<string, string | number | boolean | null>>): string {

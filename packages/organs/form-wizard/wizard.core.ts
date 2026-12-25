@@ -34,7 +34,8 @@ export function createWizard(steps: readonly SectionInput[], drafts: Readonly<Re
 
 const allFields = (s: WizardState): FieldDef[] => s.steps.flatMap((st) => [...st.fields]);
 
-function validate(fields: readonly FieldDef[], drafts: Readonly<Record<string, string>>): { values: Record<string, CellValue>; errors: Record<string, string> } {
+function validate(fields: readonly FieldDef[], drafts: Readonly<Record<string, string>>): { values: Record<string, CellValue>; errors: Record<string,
+  string> } {
   const values: Record<string, CellValue> = {}, errors: Record<string, string> = {};
   for (const f of fields) {
     const r = parseCellInput(f, drafts[f.key] ?? "");

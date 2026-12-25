@@ -36,7 +36,8 @@ export const BLOCK_PLACEMENTS = ["client-box-only", "client-box-or-client-cloud"
 export type BlockPlacement = (typeof BLOCK_PLACEMENTS)[number];
 export type ScreenClass = "bank-screen" | "hybrid";
 
-export type GenomeIssueCode = "missing-file" | "bad-json" | "bad-modules" | "compile" | "unassigned-screen" | "unknown-screen" | "twin-needs-data" | "live-needs-source" | "escape-ceiling" | "escape-mismatch" | "lock-missing" | "lock-mismatch";
+export type GenomeIssueCode = "missing-file" | "bad-json" | "bad-modules" | "compile" | "unassigned-screen" | "unknown-screen" | "twin-needs-data" |
+  "live-needs-source" | "escape-ceiling" | "escape-mismatch" | "lock-missing" | "lock-mismatch";
 export interface GenomeIssue {
   readonly code: GenomeIssueCode;
   readonly path: string;
@@ -125,7 +126,8 @@ const BLOCK_ID_MAX = 40;
 const V1_ROOT_KEYS: readonly string[] = ["$schema", "mode", "modules", "screens"];
 const V2_ROOT_KEYS: readonly string[] = ["$schema", "schema", "mode", "modules", "screens"];
 const V1_MODULE_KEYS: readonly string[] = ["id", "label", "screens", "source"];
-const V2_MODULE_KEYS: readonly string[] = ["id", "label", "screens", "source", "schema", "block", "tier", "mode", "placement", "capabilities", "touchesMoney", "exitDrillCompliant"];
+const V2_MODULE_KEYS: readonly string[] = ["id", "label", "screens", "source", "schema", "block", "tier", "mode", "placement", "capabilities",
+  "touchesMoney", "exitDrillCompliant"];
 const BLOCK_ONLY_KEYS: readonly string[] = ["schema", "tier", "placement", "capabilities", "touchesMoney", "exitDrillCompliant"];
 const CLAIM_KEYS = new Set(["claim", "escapeSlotLoc", "estimatedRawLoc"]);
 
@@ -141,7 +143,8 @@ export function lockGenome(files: GenomeFiles): string {
   return `${JSON.stringify({ $schema: LOCK_SCHEMA, genome: digestOf(table), files: table }, null, 2)}\n`;
 }
 
-const digestOf = (table: Readonly<Record<string, string>>): string => sha256Hex(Object.keys(table).toSorted().map((k) => `${k}\n${table[k] ?? ""}\n`).join(""));
+const digestOf = (table: Readonly<Record<string, string>>): string => sha256Hex(Object.keys(table).toSorted().map((k) => `${k}\n${
+  table[k] ?? ""}\n`).join(""));
 
 const isLoc = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= LOC_MAX;
 const sortBlocks = (blocks: readonly PinnedBlock[]): PinnedBlock[] => blocks.toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -340,8 +343,10 @@ function readModules(
     for (const k of Object.keys(c)) if (!CLAIM_KEYS.has(k)) add("bad-modules", `${p}.${k}`, `unknown key "${k}"`);
     const claim = c["claim"] === "bank-screen" || c["claim"] === "hybrid" ? c["claim"] : null;
     if (claim === null) add("bad-modules", `${p}.claim`, "claim must be bank-screen|hybrid");
-    if (!isLoc(c["escapeSlotLoc"]) || !isLoc(c["estimatedRawLoc"])) add("bad-modules", p, `escapeSlotLoc and estimatedRawLoc must be integers 0..${LOC_MAX}`);
-    claims.set(id, { claim: claim ?? "hybrid", escapeSlotLoc: isLoc(c["escapeSlotLoc"]) ? c["escapeSlotLoc"] : 0, estimatedRawLoc: isLoc(c["estimatedRawLoc"]) ? c["estimatedRawLoc"] : 0 });
+    if (!isLoc(c["escapeSlotLoc"]) || !isLoc(c["estimatedRawLoc"])) add("bad-modules", p,
+      `escapeSlotLoc and estimatedRawLoc must be integers 0..${LOC_MAX}`);
+    claims.set(id, { claim: claim ?? "hybrid", escapeSlotLoc: isLoc(c["escapeSlotLoc"]) ? c["escapeSlotLoc"] : 0,
+      estimatedRawLoc: isLoc(c["estimatedRawLoc"]) ? c["estimatedRawLoc"] : 0 });
   }
 
   let mode: Mode | null = topMode;
@@ -375,10 +380,12 @@ export function checkGenome(files: GenomeFiles): GenomeReport {
     if (text === undefined) return undefined;
     try { return parseJson(text, name); } catch (err) { add("bad-json", name, err instanceof Error ? err.message : "invalid JSON"); return undefined; }
   };
-  for (const req of ["edg.json", "brand.json", "modules.json", "genome.lock"]) if (files[req] === undefined) add(req === "genome.lock" ? "lock-missing" : "missing-file", req, `${req} is required`);
+  for (const req of ["edg.json", "brand.json", "modules.json",
+    "genome.lock"]) if (files[req] === undefined) add(req === "genome.lock" ? "lock-missing" : "missing-file", req, `${req} is required`);
   const specNames = Object.keys(files).filter((p) => SPEC_FILE.test(p)).toSorted();
   if (specNames.length === 0) add("missing-file", "screens/", "at least one screens/<id>.spec.json is required");
-  for (const p of Object.keys(files)) if (p.startsWith("screens/") && !SPEC_FILE.test(p)) add("missing-file", p, "screen files must be screens/<slug>.spec.json");
+  for (const p of Object.keys(files)) if (p.startsWith("screens/") && !SPEC_FILE.test(p)) add("missing-file", p,
+    "screen files must be screens/<slug>.spec.json");
 
   const edg = json("edg.json"), brand = json("brand.json"), data = json("data.json"), mods = json("modules.json");
   const specs = specNames.map((p) => json(p));
@@ -427,9 +434,12 @@ export function checkGenome(files: GenomeFiles): GenomeReport {
     const c = claims.get(id);
     if (c === undefined) { add("bad-modules", `modules.screens.${id}`, `screen "${id}" needs an escape-hatch claim`); continue; }
     const v = classify(c.escapeSlotLoc, c.estimatedRawLoc);
-    if (c.claim === "bank-screen" && v.class === "hybrid") add("escape-ceiling", `modules.screens.${id}`, `claims bank-screen but escape slots are ${(v.escapeBp / 100).toString()}% of raw LOC (ceiling ${(ESCAPE_CEILING_BP / 100).toString()}%): it is a hybrid`);
-    if ((slots.get(id) ?? 0) === 0 && c.escapeSlotLoc > 0) add("escape-mismatch", `modules.screens.${id}.escapeSlotLoc`, `screen "${id}" declares no escapeSlots but claims ${c.escapeSlotLoc.toString()} escape LOC`);
-    screens.push({ id, organ, module: module ?? "", claim: c.claim, class: v.class, escapeSlotLoc: c.escapeSlotLoc, estimatedRawLoc: c.estimatedRawLoc, escapeBp: v.escapeBp });
+    if (c.claim === "bank-screen" && v.class === "hybrid") add("escape-ceiling", `modules.screens.${id}`, `claims bank-screen but escape slots are ${
+      (v.escapeBp / 100).toString()}% of raw LOC (ceiling ${(ESCAPE_CEILING_BP / 100).toString()}%): it is a hybrid`);
+    if ((slots.get(id) ?? 0) === 0 && c.escapeSlotLoc > 0) add("escape-mismatch",
+      `modules.screens.${id}.escapeSlotLoc`, `screen "${id}" declares no escapeSlots but claims ${c.escapeSlotLoc.toString()} escape LOC`);
+    screens.push({ id, organ, module: module ?? "", claim: c.claim, class: v.class, escapeSlotLoc: c.escapeSlotLoc, estimatedRawLoc: c.estimatedRawLoc,
+      escapeBp: v.escapeBp });
   }
   for (const id of claims.keys()) if (organs.size > 0 && !organs.has(id)) add("unknown-screen", `modules.screens.${id}`, `no screen "${id}" in screens/`);
 
@@ -441,14 +451,17 @@ export function checkGenome(files: GenomeFiles): GenomeReport {
     let lock: unknown = null;
     try { lock = parseJson(lockText, "genome.lock"); } catch { add("lock-mismatch", "genome.lock", "genome.lock is not JSON"); }
     const locked = isRecord(lock) && isRecord(lock["files"]) ? lock["files"] : null;
-    if (!isRecord(lock) || lock["$schema"] !== LOCK_SCHEMA || locked === null) add("lock-mismatch", "genome.lock", `expected { $schema: ${LOCK_SCHEMA}, genome, files }`);
+    if (!isRecord(lock) || lock["$schema"] !== LOCK_SCHEMA || locked === null) add("lock-mismatch", "genome.lock", `expected { $schema: ${LOCK_SCHEMA},
+      genome, files }`);
     else {
-      for (const p of Object.keys(table)) if (locked[p] === undefined) add("lock-mismatch", `genome.lock.files.${p}`, `${p} is not in the lock (run genome lock)`);
+      for (const p of Object.keys(table)) if (locked[p] === undefined) add("lock-mismatch", `genome.lock.files.${p}`, `${
+        p} is not in the lock (run genome lock)`);
       for (const [p, h] of Object.entries(locked)) {
         if (table[p] === undefined) add("lock-mismatch", `genome.lock.files.${p}`, `${p} is locked but missing`);
         else if (h !== table[p]) add("lock-mismatch", `genome.lock.files.${p}`, `${p} changed since it was locked`);
       }
-      if (lock["genome"] !== digest && issues.every((i) => i.code !== "lock-mismatch")) add("lock-mismatch", "genome.lock.genome", "genome digest does not match the files");
+      if (lock["genome"] !== digest && issues.every((i) => i.code !== "lock-mismatch")) add("lock-mismatch", "genome.lock.genome",
+        "genome digest does not match the files");
     }
   }
   return { ok: issues.length === 0, schema, mode, dna, screens, blocks, issues, digest };

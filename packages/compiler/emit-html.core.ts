@@ -40,7 +40,8 @@ export interface HtmlOptions {
 function slots(screen: ResolvedScreen, region: "header" | "aside" | "footer"): string {
   return screen.spec.escapeSlots
     .filter((s) => s.region === region)
-    .map((s) => `<div class="ui-slot" data-preview-slot="${escapeHtml(s.id)}" data-component="${escapeHtml(s.component)}" data-testid="slot-${escapeHtml(s.id)}">Custom slot preview <strong>${escapeHtml(s.component)}</strong>${s.note === "" ? "" : ` — ${escapeHtml(s.note)}`}</div>`)
+    .map((s) => `<div class="ui-slot" data-preview-slot="${escapeHtml(s.id)}" data-component="${escapeHtml(s.component)}" data-testid="slot-${
+      escapeHtml(s.id)}">Custom slot preview <strong>${escapeHtml(s.component)}</strong>${s.note === "" ? "" : ` — ${escapeHtml(s.note)}`}</div>`)
     .join("");
 }
 
@@ -57,7 +58,10 @@ export function compileScreenToHtml(rawSpec: unknown, edg: Edg, dna: DesignDna, 
   const appTitle = opts.appTitle ?? titleCase(edg.name);
   const nav = (opts.nav ?? []).length === 0
     ? ""
-    : `<nav class="ui-nav" aria-label="Screens">${(opts.nav ?? []).map((n) => `<a href="${escapeHtml(n.href)}"${n.id === id ? ` aria-current="page"` : ""}>${n.organ === undefined ? "" : screenIcon(n.organ)}<span>${escapeHtml(n.title)}</span></a>`).join("")}</nav>`;
+    : `<nav class="ui-nav" aria-label="Screens">${(opts.nav ?? []).map((n) =>
+      `<a href="${escapeHtml(
+        n.href)}"${n.id === id ? ` aria-current="page"` : ""}>${n.organ === undefined ? "" : screenIcon(n.organ)}<span>${escapeHtml(n.title)}</span></" +
+          "a>`).join("")}</nav>`;
   const shell = opts.shell ?? "sidebar";
   const aside = slots(screen, "aside"), footer = slots(screen, "footer");
   return `<!doctype html>
@@ -69,7 +73,8 @@ export function compileScreenToHtml(rawSpec: unknown, edg: Edg, dna: DesignDna, 
 <meta name="color-scheme" content="${dna.polarity}">
 <title>${escapeHtml(screen.spec.title)} · ${escapeHtml(appTitle)}</title>
 <style>
-${emitCss(dna)}${screen.organ.css}${opts.live === true ? LIVE_CSS : ""}${shellCss(opts.live === true ? "all" : shell)}.ui-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-gutter); }
+${emitCss(dna)}${screen.organ.css}${opts.live === true ? LIVE_CSS : ""}${shellCss(opts.live === true ? "all" : shell)}.ui-layout { display: grid; \
+grid-template-columns: minmax(0, 1fr); gap: var(--ui-gutter); }
 .ui-layout--aside { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .ui-layout--aside > :first-child { flex: 999 1 0; }
 .ui-layout--aside > aside { flex: 1 1 240px; }
@@ -80,12 +85,14 @@ ${emitCss(dna)}${screen.organ.css}${opts.live === true ? LIVE_CSS : ""}${shellCs
 <a class="ui-skip" href="#main">Skip to content</a>
 <div class="ui-shell">
 <header class="ui-rail" role="banner">
-<div class="ui-app"><span class="ui-app-mark" aria-hidden="true">${escapeHtml(appTitle.slice(0, 1).toUpperCase())}</span><span>${escapeHtml(appTitle)}</span></div>
+<div class="ui-app"><span class="ui-app-mark" aria-hidden="true">${escapeHtml(appTitle.slice(0, 1).toUpperCase())}</span><span>\
+${escapeHtml(appTitle)}</span></div>
 ${nav}
 </header>
 <div class="ui-page">
 <div class="ui-bar"><h1>${escapeHtml(screen.spec.title)}</h1>${slots(screen, "header")}</div>
-<main id="main" class="ui-main" tabindex="-1" data-screen="${escapeHtml(id)}" data-organ-root="${escapeHtml(screen.organ.id)}" data-capability="${escapeHtml(screen.capability)}" data-testid="screen-${escapeHtml(id)}">
+<main id="main" class="ui-main" tabindex="-1" data-screen="${escapeHtml(id)}" data-organ-root="${escapeHtml(screen.organ.id)}" \
+data-capability="${escapeHtml(screen.capability)}" data-testid="screen-${escapeHtml(id)}">
 <div class="ui-layout${aside === "" ? "" : " ui-layout--aside"}">
 ${body}
 ${aside === "" ? "" : `<aside aria-label="Notes">${aside}</aside>`}

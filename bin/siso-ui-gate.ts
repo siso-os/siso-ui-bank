@@ -68,7 +68,8 @@ async function main(args: readonly string[]): Promise<number> {
     }
     theme = rawTheme;
   }
-  if (paths.length === 0) { process.stderr.write("usage: siso-ui-gate <path...> [--json] [--dry-run] [--repo-id id] [--emit-gaps root] [--theme light|dark] | --schema | --self-test\n"); return 2; }
+  if (paths.length === 0) { process.stderr.write(
+    "usage: siso-ui-gate <path...> [--json] [--dry-run] [--repo-id id] [--emit-gaps root] [--theme light|dark] | --schema | --self-test\n"); return 2; }
   const dryRun = args.includes("--dry-run");
   const repoId = value("--repo-id") ?? "local";
   const results = await runGate(paths, repoId, process.cwd());
@@ -84,10 +85,12 @@ async function main(args: readonly string[]): Promise<number> {
     }
   }
   if (args.includes("--json")) {
-    process.stdout.write(`${JSON.stringify({ files: results.length, ...(dryRun ? { dryRun: true } : {}), ...(theme ? { theme } : {}), findings, exceptions: exceptions.map((e) => ({ gapId: e.gapId, line: e.line, rules: e.suppressed.map((f) => f.rule) })) })}\n`);
+    process.stdout.write(`${JSON.stringify({ files: results.length, ...(dryRun ? { dryRun: true } : {}), ...(theme ? { theme } : {}), findings,
+      exceptions: exceptions.map((e) => ({ gapId: e.gapId, line: e.line, rules: e.suppressed.map((f) => f.rule) })) })}\n`);
   } else {
     for (const f of findings) process.stdout.write(`${f.file}:${f.line}  ${f.rule}  ${f.message} -> ${f.suggest}\n`);
-    process.stdout.write(`siso-ui-gate: ${results.length} file(s) (${results.filter((r) => r.sealed).length} sealed bank module(s))${theme ? ` [theme=${theme}]` : ""}, ${findings.length} finding(s), ${exceptions.length} signed exception(s)\n`);
+    process.stdout.write(`siso-ui-gate: ${results.length} file(s) (${results.filter((r) => r.sealed).length} sealed bank module(s))${
+      theme ? ` [theme=${theme}]` : ""}, ${findings.length} finding(s), ${exceptions.length} signed exception(s)\n`);
   }
   return findings.length > 0 ? 1 : 0;
 }

@@ -1,6 +1,6 @@
 // The crucible's pure half (no browser): WCAG maths, judgement, overflow, AX reading, sealed receipts, the
 // loopback server and the page matrix. The real-Chrome half runs in `npm run crucible:examples`
-// (test/chrome/*.chrome.ts + bin/run-crucible.ts).
+// (test/chrome/*.chrome.spec.ts + bin/run-crucible.ts).
 import assert from "node:assert/strict";
 import { checkProbeSyntax } from "../test-support/probe.ts";
 import { existsSync } from "node:fs";
@@ -10,7 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildReceipt, contrastRatio, parseColor, horizontalOverflow, isTheme, judge, measureExpression, missingAxLabels, pageStem, readMeasure, THEMES, verifyReceipt, VIEWPORTS } from "../packages/crucible/index.ts";
+import { buildReceipt, contrastRatio, parseColor, horizontalOverflow, isTheme, judge, measureExpression, missingAxLabels, pageStem, readMeasure, THEMES,
+  verifyReceipt, VIEWPORTS } from "../packages/crucible/index.ts";
 import type { JudgedRun, PageRun, Theme } from "../packages/crucible/index.ts";
 import { buildCruciblePages, checkControls, checkReceipt, parseCrucibleArgs, serveDir } from "../bin/run-crucible.ts";
 
@@ -29,7 +30,8 @@ test("contrast: the in-page WCAG maths (same source Chrome runs) matches known r
 
 const baseRun = (over: Partial<PageRun["metrics"]> = {}, evidence: Partial<PageRun["evidence"]> = {}): PageRun => ({
   page: "x.html", viewport: "390",
-  metrics: { consoleErrors: 0, pageErrors: 0, horizontalOverflowPx: 0, clippedInteractiveCount: 0, ariaMissingLabels: 0, contrastFailures: 0, interactiveCount: 2, keyboardReachableCount: 2, renderMs: 20, ...over },
+  metrics: { consoleErrors: 0, pageErrors: 0, horizontalOverflowPx: 0, clippedInteractiveCount: 0, ariaMissingLabels: 0, contrastFailures: 0,
+    interactiveCount: 2, keyboardReachableCount: 2, renderMs: 20, ...over },
   evidence: { consoleErrors: [], pageErrors: [], clipped: [], ariaMissing: [], contrast: [], loadError: null, ...evidence },
   screenshot: { file: "x-390.png", sha256: "0".repeat(64), bytes: 1 },
 });
@@ -37,7 +39,8 @@ const baseRun = (over: Partial<PageRun["metrics"]> = {}, evidence: Partial<PageR
 test("judge: zero on every axis passes; each axis alone fails with its own named reason", () => {
   assert.equal(judge(baseRun()).pass, true);
   const cases: Array<[Partial<PageRun["metrics"]>, RegExp]> = [
-    [{ brokenImages: 1 }, /^brokenImages: 1/], [{ consoleErrors: 1 }, /^consoleErrors: 1/], [{ pageErrors: 1 }, /^pageErrors: 1/], [{ horizontalOverflowPx: 1 }, /^horizontalOverflowPx: 1/],
+    [{ brokenImages: 1 }, /^brokenImages: 1/], [{ consoleErrors: 1 }, /^consoleErrors: 1/], [{ pageErrors: 1 }, /^pageErrors: 1/], [{
+      horizontalOverflowPx: 1 }, /^horizontalOverflowPx: 1/],
     [{ clippedInteractiveCount: 1 }, /^clippedInteractiveCount/], [{ ariaMissingLabels: 1 }, /^ariaMissingLabels/],
     [{ contrastFailures: 1 }, /^contrastFailures/], [{ keyboardReachableCount: 0 }, /^keyboardReachableCount: 0/],
   ];
@@ -83,8 +86,10 @@ test("receipt: sealed over canonical JSON; any edit breaks verification", () => 
   assert.equal(pageStem("a/b c.html"), "a__b_c");
   // run-crucible --verify: fail closed on a missing key, a tampered body, or an unkeyed seal under --require-hmac.
   const plain = buildReceipt(runs, "Chrome/test", "2026-12-10T00:00:00Z");
-  assert.deepEqual([checkReceipt(keyed, "k", true).ok, checkReceipt(keyed, "wrong", false).ok, checkReceipt(keyed, undefined, false).ok], [true, false, false]);
-  assert.deepEqual([checkReceipt(plain, undefined, false).ok, checkReceipt(plain, undefined, true).ok, checkReceipt({ ...keyed, pass: !keyed.pass }, "k", false).ok], [true, false, false]);
+  assert.deepEqual([checkReceipt(keyed, "k", true).ok, checkReceipt(keyed, "wrong", false).ok, checkReceipt(keyed, undefined, false).ok], [true, false,
+    false]);
+  assert.deepEqual([checkReceipt(plain, undefined, false).ok, checkReceipt(plain, undefined, true).ok, checkReceipt({ ...keyed, pass: !keyed.pass }, "k",
+    false).ok], [true, false, false]);
   assert.equal(checkReceipt(null, "k", false).alg, "none");
 });
 
@@ -113,7 +118,8 @@ test("probe: the in-page script parses and checks viewport, ancestor clipping, b
   const src = measureExpression(390);
   checkProbeSyntax(src);
   assert.throws(() => checkProbeSyntax(src + ")"), /SyntaxError/);
-  for (const needle of ["Math.min(window.innerWidth, 390)", "clipped by ", "inside visually-hidden ", "label clipped ", "first-contentful-paint", "img.complete && img.naturalWidth === 0", "img.decode", "brokenImageItems"]) assert.ok(src.includes(needle), needle);
+  for (const needle of ["Math.min(window.innerWidth, 390)", "clipped by ", "inside visually-hidden ", "label clipped ", "first-contentful-paint",
+    "img.complete && img.naturalWidth === 0", "img.decode", "brokenImageItems"]) assert.ok(src.includes(needle), needle);
 });
 
 test("viewport matrix includes mobile 390x844, tablet 768x1024, and desktop 1440x900", () => {
@@ -162,7 +168,8 @@ test("theme axis: explicit light/dark in contract, receipt sorting, judge valida
 });
 
 test("brokenImages metric: readMeasure narrows evidence, preserves legacy omission, and judge fails when > 0", () => {
-  const baseRaw = { scrollWidth: 768, innerWidth: 768, viewportWidth: 768, interactiveCount: 1, verticalRails: 2, inkRatio: 0.2, quadrantBalance: 1, apca: [], tabular: [], copy: [] };
+  const baseRaw = { scrollWidth: 768, innerWidth: 768, viewportWidth: 768, interactiveCount: 1, verticalRails: 2, inkRatio: 0.2, quadrantBalance: 1,
+    apca: [], tabular: [], copy: [] };
   const legacy = readMeasure(baseRaw);
   assert.equal(legacy.brokenImages, 0);
   assert.deepEqual(legacy.brokenImageItems, []);
@@ -181,11 +188,15 @@ test("brokenImages metric: readMeasure narrows evidence, preserves legacy omissi
 test("controls: a blind crucible is refused (planted defects must fail on every axis, the clean page must pass)", () => {
   const blind = judge({ ...baseRun(), page: "broken.html" });
   assert.ok(checkControls([blind]).length >= 8, "a broken page that passes everything is 8+ missed axes");
-  const caught = judge({ ...baseRun({ brokenImages: 1, consoleErrors: 1, pageErrors: 1, ariaMissingLabels: 1, contrastFailures: 1, clippedInteractiveCount: 3, horizontalOverflowPx: 510 }, { brokenImages: ["img naturalWidth=0"], clipped: ["button inside visually-hidden div", "button clipped by div x 1..2 of 0..1", "button outside x"] }), page: "broken.html" });
+  const caught = judge({ ...baseRun({ brokenImages: 1, consoleErrors: 1, pageErrors: 1, ariaMissingLabels: 1, contrastFailures: 1,
+    clippedInteractiveCount: 3, horizontalOverflowPx: 510 }, { brokenImages: ["img naturalWidth=0"], clipped: ["button inside visually-hidden div",
+      "button clipped by div x 1..2 of 0..1", "button outside x"] }), page: "broken.html" });
   assert.deepEqual(checkControls([caught, judge({ ...baseRun(), page: "clean.html" })]), []);
   assert.equal(checkControls([judge({ ...baseRun({ consoleErrors: 1 }), page: "clean.html" })]).length, 1);
   // Tablet 768 also enforces horizontalOverflowPx on broken.html
-  const tabletMissedOverflow = judge({ ...baseRun({ brokenImages: 1, consoleErrors: 1, pageErrors: 1, ariaMissingLabels: 1, contrastFailures: 1, clippedInteractiveCount: 3, horizontalOverflowPx: 0 }, { brokenImages: ["img naturalWidth=0"], clipped: ["button inside visually-hidden div", "button clipped by div x 1..2 of 0..1", "button outside x"] }), viewport: "768", theme: "dark", page: "broken.html" });
+  const tabletMissedOverflow = judge({ ...baseRun({ brokenImages: 1, consoleErrors: 1, pageErrors: 1, ariaMissingLabels: 1, contrastFailures: 1,
+    clippedInteractiveCount: 3, horizontalOverflowPx: 0 }, { brokenImages: ["img naturalWidth=0"], clipped: ["button inside visually-hidden div",
+      "button clipped by div x 1..2 of 0..1", "button outside x"] }), viewport: "768", theme: "dark", page: "broken.html" });
   assert.match(checkControls([tabletMissedOverflow]).join(" "), /horizontalOverflowPx/);
 });
 
@@ -226,6 +237,7 @@ test("regression: display headings wrap and the aside yields to a wide organ (no
   const { readFileSync } = await import("node:fs");
   const dir = fileURLToPath(new URL("../examples/agency-ops/", import.meta.url));
   const read = (p: string): unknown => JSON.parse(readFileSync(join(dir, p), "utf8"));
-  const html = compileApp({ edg: read("edg.json"), brand: read("brand.json"), screens: [read("screens/engagements.spec.json")] }).files["engagements.html"] ?? "";
+  const html = compileApp({ edg: read("edg.json"), brand: read("brand.json"),
+    screens: [read("screens/engagements.spec.json")] }).files["engagements.html"] ?? "";
   assert.match(html, /\.ui-layout--aside \{ display: flex; flex-wrap: wrap;/);
 });

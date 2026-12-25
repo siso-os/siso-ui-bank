@@ -24,7 +24,8 @@ const CSS: Readonly<Record<ShellId, string>> = {
   inset: css("inset", `${DESK} {
   & body { background: var(--ui-surface); }
   & .ui-rail { background: transparent; border-right: 0; }
-  & .ui-page { min-height: calc(100dvh - 2 * var(--ui-space-2)); margin: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) 0; overflow: clip; background: var(--ui-canvas); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-card); }
+  & .ui-page { min-height: calc(100dvh - 2 * var(--ui-space-2)); margin: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) 0; overflow: clip; \
+background: var(--ui-canvas); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-card); }
 }`),
   // an icon with its name under it, so the work gets the width
   rail: css("rail", `${DESK} {
@@ -34,13 +35,15 @@ const CSS: Readonly<Record<ShellId, string>> = {
   & .ui-app > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   & .ui-app-mark { width: 36px; height: 36px; font-size: var(--ui-step-0); }
   & .ui-nav { width: 100%; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-1); }
-  & .ui-nav a { flex-direction: column; justify-content: center; gap: 4px; min-height: 58px; padding: 6px 2px; overflow-wrap: anywhere; font-size: var(--ui-step-n1); line-height: 1.2; text-align: center; }
+  & .ui-nav a { flex-direction: column; justify-content: center; gap: 4px; min-height: 58px; padding: 6px 2px; overflow-wrap: anywhere; font-size: \
+var(--ui-step-n1); line-height: 1.2; text-align: center; }
   & .ui-nav .ui-i { width: 20px; height: 20px; }
 }
 ${SMALL} {
   & .ui-shell { padding-bottom: 72px; }
   & .ui-rail { border-bottom: 0; padding-bottom: 0; }
-  & .ui-nav { position: fixed; inset: auto 0 0; z-index: 20; flex-wrap: nowrap; gap: 0; margin: 0; padding: 6px var(--ui-space-2); background: var(--ui-surface); border-top: 1px solid var(--ui-line); }
+  & .ui-nav { position: fixed; inset: auto 0 0; z-index: 20; flex-wrap: nowrap; gap: 0; margin: 0; padding: 6px var(--ui-space-2); background: \
+var(--ui-surface); border-top: 1px solid var(--ui-line); }
   & .ui-nav a { position: relative; min-height: 48px; white-space: nowrap; }
   ${ICONS}
   & .ui-toast { bottom: 80px; }
@@ -48,7 +51,8 @@ ${SMALL} {
   // one bar across the top, and the page in the middle under it
   topbar: css("topbar", `${DESK} {
   ${STACKED}
-  & .ui-rail { z-index: 10; flex-direction: row; align-items: center; gap: var(--ui-space-6); height: 60px; overflow: visible; padding: 0 max(var(--ui-gutter), calc((100% - 1200px) / 2 + var(--ui-gutter))); border-right: 0; border-bottom: 1px solid var(--ui-line); }
+  & .ui-rail { z-index: 10; flex-direction: row; align-items: center; gap: var(--ui-space-6); height: 60px; overflow: visible; padding: 0 \
+max(var(--ui-gutter), calc((100% - 1200px) / 2 + var(--ui-gutter))); border-right: 0; border-bottom: 1px solid var(--ui-line); }
   & .ui-app { flex: none; padding: 0; }
   & .ui-nav { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   & .ui-nav a { flex: none; padding: 0 var(--ui-space-3); white-space: nowrap; }
@@ -58,7 +62,8 @@ ${SMALL} {
 }`),
   // the name above, the screens as tabs under it
   tabs: css("tabs", `${STACKED}
-& .ui-rail { z-index: 10; height: auto; gap: var(--ui-space-1); padding: var(--ui-space-3) var(--ui-gutter) 0; border-right: 0; border-bottom: 1px solid var(--ui-line); }
+& .ui-rail { z-index: 10; height: auto; gap: var(--ui-space-1); padding: var(--ui-space-3) var(--ui-gutter) 0; border-right: 0; border-bottom: 1px solid \
+var(--ui-line); }
 & .ui-app { padding: 0; }
 & .ui-nav { display: flex; flex-wrap: nowrap; gap: var(--ui-space-4); min-width: 0; margin: 0; overflow-x: auto; scrollbar-width: none; }
 & .ui-nav a { position: relative; flex: none; min-height: 44px; padding: 0 2px; border-radius: 0; white-space: nowrap; }
@@ -73,9 +78,12 @@ ${PHONE} {
   // the menu floats at the foot, where a thumb is, and the page has the whole width
   dock: css("dock", `${STACKED}
 & .ui-shell { padding-bottom: 96px; }
-& .ui-rail { position: static; height: auto; width: 100%; max-width: 1120px; margin: 0 auto; padding: var(--ui-space-4) var(--ui-gutter) 0; background: transparent; border: 0; }
+& .ui-rail { position: static; height: auto; width: 100%; max-width: 1120px; margin: 0 auto; padding: var(--ui-space-4) var(--ui-gutter) 0; background: \
+transparent; border: 0; }
 & .ui-app { padding: 0; }
-& .ui-nav { position: fixed; left: 50%; bottom: 16px; z-index: 20; display: flex; flex-wrap: nowrap; gap: 2px; width: max-content; max-width: calc(100vw - 24px); margin: 0; padding: 6px; transform: translateX(-50%); background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: calc(var(--ui-radius-control) + 6px); box-shadow: var(--ui-shadow-dock); }
+& .ui-nav { position: fixed; left: 50%; bottom: 16px; z-index: 20; display: flex; flex-wrap: nowrap; gap: 2px; width: max-content; max-width: calc(100vw \
+- 24px); margin: 0; padding: 6px; transform: translateX(-50%); background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: \
+calc(var(--ui-radius-control) + 6px); box-shadow: var(--ui-shadow-dock); }
 & .ui-nav a { position: relative; min-height: 44px; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-control); white-space: nowrap; }
 & .ui-bar { width: 100%; max-width: 1120px; margin: 0 auto; border-bottom: 0; }
 & .ui-main { max-width: 1120px; margin: 0 auto; }
