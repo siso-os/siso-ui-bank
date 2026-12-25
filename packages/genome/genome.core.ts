@@ -3,24 +3,37 @@
 // (+ data.json, the digital twin) sealed by genome.lock. "The Demo IS Genome v0": mode "twin" serves
 // the same screens from data.json at zero cost; flipping to "live" only swaps each module's source.
 //
+// modules.json accepts:
+//  - "siso.modules/1" ($schema): original strict schema ({ id, label?, screens, source? }).
+//  - "siso.modules/2" ($schema or schema): backward-compatible extension that also pins Bedrock
+//    Software Store blocks ({ id, block: "<id>@<semver>", tier?, mode?, placement?, capabilities?,
+//    touchesMoney?, exitDrillCompliant?, schema?, screens?, source?, label? }).
+//
 // Checks, all reported together (fail closed):
 //  1. Shape: required files present, JSON parses, modules.json is strictly typed.
 //  2. Compile: the real compiler (compileApp) accepts the EDG, brand DNA, every screen and the twin data.
-//  3. Modules: every screen belongs to exactly one module; twin needs data.json, live needs a source per module.
+//  3. Modules: every screen belongs to exactly one module; twin needs data.json, live needs a source per module with screens.
 //  4. 85/15 escape-hatch ceiling: a screen may claim "bank-screen" only if escapeSlotLoc / (estimatedRawLoc || 1)
 //     <= 15%. Over it, the claim is rejected and the screen is honestly classified "hybrid".
 //  5. genome.lock: SHA-256 of every genome file, plus a digest over all of them; any edit, extra or missing
 //     file is reported.
-import { isList, isRecord, isSlug, parseJson, sha256Hex } from "../contract/index.ts";
+import { isList, isRecord, isSafeLabel, isSlug, parseJson, sha256Hex } from "../contract/index.ts";
 import { ScreenSpecError, compileApp } from "../compiler/index.ts";
 import { ContrastViolationError, DnaError } from "../dna/index.ts";
 
 export const MODULES_SCHEMA = "siso.modules/1";
+export const MODULES_SCHEMA_V2 = "siso.modules/2";
+export const MODULES_SCHEMAS = [MODULES_SCHEMA, MODULES_SCHEMA_V2] as const;
+export type ModulesSchema = (typeof MODULES_SCHEMAS)[number];
 export const LOCK_SCHEMA = "siso.genome-lock/1";
 /** The escape-hatch ceiling in basis points: 1500 bp = 15%. */
 export const ESCAPE_CEILING_BP = 1500;
 export const MODES = ["twin", "live"] as const;
 export type Mode = (typeof MODES)[number];
+export const BLOCK_TIERS = ["native", "adapter", "strangle"] as const;
+export type BlockTier = (typeof BLOCK_TIERS)[number];
+export const BLOCK_PLACEMENTS = ["client-box-only", "client-box-or-client-cloud", "build-time-only"] as const;
+export type BlockPlacement = (typeof BLOCK_PLACEMENTS)[number];
 export type ScreenClass = "bank-screen" | "hybrid";
 
 export type GenomeIssueCode = "missing-file" | "bad-json" | "bad-modules" | "compile" | "unassigned-screen" | "unknown-screen" | "twin-needs-data" | "live-needs-source" | "escape-ceiling" | "escape-mismatch" | "lock-missing" | "lock-mismatch";
@@ -28,6 +41,43 @@ export interface GenomeIssue {
   readonly code: GenomeIssueCode;
   readonly path: string;
   readonly message: string;
+}
+
+export interface BlockRef {
+  readonly id: string;
+  readonly version: string;
+}
+
+export interface PinnedBlock {
+  /** Module id holding this pin (may differ from blockId, e.g. "auth-capabilities" pinning "capability-rbac"). */
+  readonly id: string;
+  /** Canonical "<blockId>@<major>.<minor>.<patch>" pin string. */
+  readonly block: string;
+  readonly blockId: string;
+  readonly version: string;
+  readonly tier: BlockTier | null;
+  readonly mode: Mode | null;
+  readonly placement: BlockPlacement | null;
+  readonly capabilities: readonly string[];
+  readonly touchesMoney: boolean | null;
+  readonly exitDrillCompliant: boolean | null;
+}
+
+export interface ModuleDecl {
+  readonly id: string;
+  readonly screens: readonly string[];
+  readonly source: string | null;
+  readonly mode: Mode | null;
+  readonly block: PinnedBlock | null;
+}
+
+export interface ParsedModules {
+  readonly schema: ModulesSchema | null;
+  readonly mode: Mode | null;
+  readonly modules: readonly ModuleDecl[];
+  /** All pinned store blocks, sorted deterministically by module id. */
+  readonly blocks: readonly PinnedBlock[];
+  readonly issues: readonly GenomeIssue[];
 }
 
 export interface ScreenVerdict {
@@ -44,9 +94,12 @@ export interface ScreenVerdict {
 
 export interface GenomeReport {
   readonly ok: boolean;
+  readonly schema: ModulesSchema | null;
   readonly mode: Mode | null;
   readonly dna: string | null;
   readonly screens: readonly ScreenVerdict[];
+  /** All pinned store blocks, sorted deterministically by module id (empty for siso.modules/1). */
+  readonly blocks: readonly PinnedBlock[];
   readonly issues: readonly GenomeIssue[];
   /** SHA-256 over the canonical file-digest table; equal genomes have equal digests. */
   readonly digest: string;
@@ -55,11 +108,6 @@ export interface GenomeReport {
 /** Path -> text for one genome directory (paths relative, `/`-separated). */
 export type GenomeFiles = Readonly<Record<string, string>>;
 
-interface ModuleDecl {
-  readonly id: string;
-  readonly screens: readonly string[];
-  readonly source: string | null;
-}
 interface Claim {
   readonly claim: ScreenClass;
   readonly escapeSlotLoc: number;
@@ -68,7 +116,18 @@ interface Claim {
 
 const SPEC_FILE = /^screens\/[a-z0-9][a-z0-9-]*\.spec\.json$/;
 const SOURCE = /^\/[A-Za-z0-9/_.-]{0,200}$/;
+const STORE_BLOCK_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+){0,4}$/;
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const STORE_CAPABILITY = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const LOC_MAX = 1_000_000;
+const BLOCK_ID_MAX = 40;
+
+const V1_ROOT_KEYS: readonly string[] = ["$schema", "mode", "modules", "screens"];
+const V2_ROOT_KEYS: readonly string[] = ["$schema", "schema", "mode", "modules", "screens"];
+const V1_MODULE_KEYS: readonly string[] = ["id", "label", "screens", "source"];
+const V2_MODULE_KEYS: readonly string[] = ["id", "label", "screens", "source", "schema", "block", "tier", "mode", "placement", "capabilities", "touchesMoney", "exitDrillCompliant"];
+const BLOCK_ONLY_KEYS: readonly string[] = ["schema", "tier", "placement", "capabilities", "touchesMoney", "exitDrillCompliant"];
+const CLAIM_KEYS: readonly string[] = ["claim", "escapeSlotLoc", "estimatedRawLoc"];
 
 /** The files the lock covers: everything in the genome except the lock itself, sorted. */
 export function genomeFileNames(files: GenomeFiles): string[] {
@@ -85,40 +144,220 @@ export function lockGenome(files: GenomeFiles): string {
 const digestOf = (table: Readonly<Record<string, string>>): string => sha256Hex(Object.keys(table).sort().map((k) => `${k}\n${table[k] ?? ""}\n`).join(""));
 
 const isLoc = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= LOC_MAX;
+const sortBlocks = (blocks: readonly PinnedBlock[]): PinnedBlock[] => [...blocks].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-function readModules(raw: unknown, add: (code: GenomeIssueCode, path: string, message: string) => void): { mode: Mode | null; modules: ModuleDecl[]; claims: Map<string, Claim> } {
+/** Parses a store block pin reference of the form "<block-id>@<major>.<minor>.<patch>". */
+export function parseBlockRef(value: unknown): BlockRef | null {
+  if (typeof value !== "string") return null;
+  const parts = value.split("@");
+  if (parts.length !== 2) return null;
+  const [id, version] = parts;
+  if (id === undefined || version === undefined) return null;
+  if (id.length > BLOCK_ID_MAX || !STORE_BLOCK_ID.test(id)) return null;
+  if (!SEMVER.test(version)) return null;
+  return { id, version };
+}
+
+function readBlockMetadata(
+  m: Readonly<Record<string, unknown>>,
+  p: string,
+  moduleId: string,
+  ref: BlockRef,
+  effectiveMode: Mode | null,
+  add: (code: GenomeIssueCode, path: string, message: string) => void,
+): PinnedBlock {
+  const entrySchema = m["schema"];
+  if (entrySchema !== undefined && entrySchema !== MODULES_SCHEMA_V2) {
+    add("bad-modules", `${p}.schema`, `must be "${MODULES_SCHEMA_V2}"`);
+  }
+  const tierRaw = m["tier"];
+  const tier = tierRaw === undefined ? null : (BLOCK_TIERS.find((t) => t === tierRaw) ?? null);
+  if (tierRaw !== undefined && tier === null) {
+    add("bad-modules", `${p}.tier`, `tier must be ${BLOCK_TIERS.join("|")}`);
+  }
+  const placementRaw = m["placement"];
+  const placement = placementRaw === undefined ? null : (BLOCK_PLACEMENTS.find((pl) => pl === placementRaw) ?? null);
+  if (placementRaw !== undefined && placement === null) {
+    add("bad-modules", `${p}.placement`, `placement must be ${BLOCK_PLACEMENTS.join("|")}`);
+  }
+  const capsRaw = m["capabilities"];
+  const capabilities: string[] = [];
+  if (capsRaw !== undefined) {
+    if (!isList(capsRaw) || capsRaw.length === 0) {
+      add("bad-modules", `${p}.capabilities`, "expected a non-empty array of noun.verb capabilities");
+    } else {
+      const seen = new Set<string>();
+      for (const [ci, cap] of capsRaw.entries()) {
+        if (typeof cap !== "string" || !STORE_CAPABILITY.test(cap)) {
+          add("bad-modules", `${p}.capabilities[${ci}]`, `capability must match noun.verb (got ${String(cap)})`);
+        } else if (seen.has(cap)) {
+          add("bad-modules", `${p}.capabilities[${ci}]`, `duplicate capability "${cap}"`);
+        } else {
+          seen.add(cap);
+          capabilities.push(cap);
+        }
+      }
+    }
+  }
+  const touchesMoneyRaw = m["touchesMoney"];
+  if (touchesMoneyRaw !== undefined && typeof touchesMoneyRaw !== "boolean") {
+    add("bad-modules", `${p}.touchesMoney`, "touchesMoney must be a boolean");
+  }
+  const exitDrillRaw = m["exitDrillCompliant"];
+  if (exitDrillRaw !== undefined && typeof exitDrillRaw !== "boolean") {
+    add("bad-modules", `${p}.exitDrillCompliant`, "exitDrillCompliant must be a boolean");
+  }
+  return {
+    id: moduleId,
+    block: `${ref.id}@${ref.version}`,
+    blockId: ref.id,
+    version: ref.version,
+    tier,
+    mode: effectiveMode,
+    placement,
+    capabilities,
+    touchesMoney: typeof touchesMoneyRaw === "boolean" ? touchesMoneyRaw : null,
+    exitDrillCompliant: typeof exitDrillRaw === "boolean" ? exitDrillRaw : null,
+  };
+}
+
+function readModules(
+  raw: unknown,
+  add: (code: GenomeIssueCode, path: string, message: string) => void,
+): { schema: ModulesSchema | null; mode: Mode | null; modules: ModuleDecl[]; blocks: PinnedBlock[]; claims: Map<string, Claim> } {
   const modules: ModuleDecl[] = [];
+  const blocks: PinnedBlock[] = [];
   const claims = new Map<string, Claim>();
-  if (!isRecord(raw)) { add("bad-modules", "modules", "expected an object"); return { mode: null, modules, claims }; }
-  for (const k of Object.keys(raw)) if (!["$schema", "mode", "modules", "screens"].includes(k)) add("bad-modules", `modules.${k}`, `unknown key "${k}"`);
-  if (raw["$schema"] !== MODULES_SCHEMA) add("bad-modules", "modules.$schema", `must be "${MODULES_SCHEMA}"`);
-  const mode = MODES.find((m) => m === raw["mode"]) ?? null;
-  if (mode === null) add("bad-modules", "modules.mode", `mode must be ${MODES.join("|")}`);
+  if (!isRecord(raw)) { add("bad-modules", "modules", "expected an object"); return { schema: null, mode: null, modules, blocks, claims }; }
+
+  const hasDollar = raw["$schema"] !== undefined;
+  const hasPlain = raw["schema"] !== undefined;
+  if (hasDollar && hasPlain) add("bad-modules", "modules.schema", "use either $schema or schema, not both");
+  const schemaRaw = hasDollar ? raw["$schema"] : raw["schema"];
+  const schema: ModulesSchema | null = schemaRaw === MODULES_SCHEMA && hasDollar && !hasPlain
+    ? MODULES_SCHEMA
+    : schemaRaw === MODULES_SCHEMA_V2
+      ? MODULES_SCHEMA_V2
+      : null;
+  if (schema === null) {
+    if (!(hasDollar && hasPlain)) {
+      const field = hasPlain && !hasDollar ? "modules.schema" : "modules.$schema";
+      const msg = hasPlain && !hasDollar && schemaRaw === MODULES_SCHEMA
+        ? `"${MODULES_SCHEMA}" must use "$schema"; use "${MODULES_SCHEMA_V2}" for "schema"`
+        : `must be "${MODULES_SCHEMA}" or "${MODULES_SCHEMA_V2}"`;
+      add("bad-modules", field, msg);
+    }
+    return { schema: null, mode: null, modules, blocks, claims };
+  }
+
+  const isV2 = schema === MODULES_SCHEMA_V2;
+  const rootKeys = isV2 ? V2_ROOT_KEYS : V1_ROOT_KEYS;
+  for (const k of Object.keys(raw)) if (!rootKeys.includes(k)) add("bad-modules", `modules.${k}`, `unknown key "${k}"`);
+
+  const modeRaw = raw["mode"];
+  const topMode = MODES.find((m) => m === modeRaw) ?? null;
+  if (modeRaw !== undefined && topMode === null) add("bad-modules", "modules.mode", `mode must be ${MODES.join("|")}`);
+  else if (!isV2 && modeRaw === undefined) add("bad-modules", "modules.mode", `mode must be ${MODES.join("|")}`);
+
+  const moduleKeys = isV2 ? V2_MODULE_KEYS : V1_MODULE_KEYS;
+  let anyScreensDeclared = false;
   const list = raw["modules"];
   if (!isList(list) || list.length === 0) add("bad-modules", "modules.modules", "expected a non-empty array of modules");
   else for (const [i, m] of list.entries()) {
     const p = `modules.modules[${i}]`;
-    if (!isRecord(m)) { add("bad-modules", p, "expected { id, screens, source? }"); continue; }
-    for (const k of Object.keys(m)) if (!["id", "label", "screens", "source"].includes(k)) add("bad-modules", `${p}.${k}`, `unknown key "${k}"`);
-    const id = m["id"], screens = m["screens"], source = m["source"];
-    if (!isSlug(id)) add("bad-modules", `${p}.id`, "module id must be a slug");
-    if (!isList(screens) || screens.length === 0 || !screens.every(isSlug)) add("bad-modules", `${p}.screens`, "expected a non-empty array of screen ids");
-    if (source !== undefined && (typeof source !== "string" || !SOURCE.test(source))) add("bad-modules", `${p}.source`, "source must be a same-origin path starting with /");
-    if (isSlug(id) && modules.some((x) => x.id === id)) add("bad-modules", `${p}.id`, `duplicate module "${id}"`);
-    modules.push({ id: isSlug(id) ? id : "invalid", screens: isList(screens) ? screens.filter(isSlug) : [], source: typeof source === "string" ? source : null });
+    if (!isRecord(m)) { add("bad-modules", p, isV2 ? "expected { id, screens?, block?, source? }" : "expected { id, screens, source? }"); continue; }
+    for (const k of Object.keys(m)) if (!moduleKeys.includes(k)) add("bad-modules", `${p}.${k}`, `unknown key "${k}"`);
+    const id = m["id"], label = m["label"], screens = m["screens"], source = m["source"];
+    const validId = isSlug(id);
+    const duplicate = validId && modules.some((x) => x.id === id);
+    if (!validId) add("bad-modules", `${p}.id`, "module id must be a slug");
+    if (duplicate) add("bad-modules", `${p}.id`, `duplicate module "${id}"`);
+    if (isV2 && label !== undefined && (typeof label !== "string" || !isSafeLabel(label))) {
+      add("bad-modules", `${p}.label`, "label must be safe plain text (<= 200 chars)");
+    }
+    if (source !== undefined && (typeof source !== "string" || !SOURCE.test(source))) {
+      add("bad-modules", `${p}.source`, "source must be a same-origin path starting with /");
+    }
+
+    const hasBlockKey = isV2 && m["block"] !== undefined;
+    if (isV2 && !hasBlockKey) {
+      for (const k of BLOCK_ONLY_KEYS) {
+        if (m[k] !== undefined) add("bad-modules", `${p}.${k}`, `"${k}" is only allowed when "block" is pinned`);
+      }
+    }
+
+    if (screens !== undefined) {
+      anyScreensDeclared = true;
+      if (!isList(screens) || screens.length === 0 || !screens.every(isSlug)) {
+        add("bad-modules", `${p}.screens`, "expected a non-empty array of screen ids");
+      }
+    } else if (!hasBlockKey) {
+      add("bad-modules", `${p}.screens`, isV2 ? "expected a non-empty array of screen ids or a block pin" : "expected a non-empty array of screen ids");
+    }
+
+    let modMode: Mode | null = null;
+    if (isV2) {
+      const modModeRaw = m["mode"];
+      modMode = modModeRaw === undefined ? null : (MODES.find((mm) => mm === modModeRaw) ?? null);
+      if (modModeRaw !== undefined && modMode === null) {
+        add("bad-modules", `${p}.mode`, `mode must be ${MODES.join("|")}`);
+      } else if (modModeRaw === undefined && topMode === null && modeRaw === undefined) {
+        add("bad-modules", `${p}.mode`, `mode must be ${MODES.join("|")} (or set top-level mode)`);
+      }
+    }
+    const effectiveMode = modMode ?? topMode;
+
+    let pinned: PinnedBlock | null = null;
+    if (hasBlockKey) {
+      const ref = parseBlockRef(m["block"]);
+      if (ref === null) {
+        add("bad-modules", `${p}.block`, 'block must be "<block-id>@<major>.<minor>.<patch>"');
+      } else {
+        pinned = readBlockMetadata(m, p, validId ? id : "invalid", ref, effectiveMode, add);
+        if (validId && !duplicate) blocks.push(pinned);
+      }
+    }
+
+    modules.push({
+      id: validId ? id : "invalid",
+      screens: isList(screens) ? screens.filter(isSlug) : [],
+      source: typeof source === "string" ? source : null,
+      mode: modMode,
+      block: pinned,
+    });
   }
+
   const screens = raw["screens"];
-  if (!isRecord(screens)) add("bad-modules", "modules.screens", "expected { <screenId>: { claim, escapeSlotLoc, estimatedRawLoc } }");
-  else for (const [id, c] of Object.entries(screens)) {
+  if (screens === undefined) {
+    if (!isV2 || anyScreensDeclared) {
+      add("bad-modules", "modules.screens", "expected { <screenId>: { claim, escapeSlotLoc, estimatedRawLoc } }");
+    }
+  } else if (!isRecord(screens)) {
+    add("bad-modules", "modules.screens", "expected { <screenId>: { claim, escapeSlotLoc, estimatedRawLoc } }");
+  } else for (const [id, c] of Object.entries(screens)) {
     const p = `modules.screens.${id}`;
     if (!isRecord(c)) { add("bad-modules", p, "expected a claim object"); continue; }
-    for (const k of Object.keys(c)) if (!["claim", "escapeSlotLoc", "estimatedRawLoc"].includes(k)) add("bad-modules", `${p}.${k}`, `unknown key "${k}"`);
+    for (const k of Object.keys(c)) if (!CLAIM_KEYS.includes(k)) add("bad-modules", `${p}.${k}`, `unknown key "${k}"`);
     const claim = c["claim"] === "bank-screen" || c["claim"] === "hybrid" ? c["claim"] : null;
     if (claim === null) add("bad-modules", `${p}.claim`, "claim must be bank-screen|hybrid");
     if (!isLoc(c["escapeSlotLoc"]) || !isLoc(c["estimatedRawLoc"])) add("bad-modules", p, `escapeSlotLoc and estimatedRawLoc must be integers 0..${LOC_MAX}`);
     claims.set(id, { claim: claim ?? "hybrid", escapeSlotLoc: isLoc(c["escapeSlotLoc"]) ? c["escapeSlotLoc"] : 0, estimatedRawLoc: isLoc(c["estimatedRawLoc"]) ? c["estimatedRawLoc"] : 0 });
   }
-  return { mode, modules, claims };
+
+  let mode: Mode | null = topMode;
+  if (isV2 && mode === null && modeRaw === undefined && modules.length > 0) {
+    const first = modules[0]?.mode ?? null;
+    if (first !== null && modules.every((m) => m.mode === first)) mode = first;
+  }
+  return { schema, mode, modules, blocks: sortBlocks(blocks), claims };
+}
+
+/** Validates a parsed modules.json object and returns its modules and deterministically sorted pinned blocks. */
+export function parseModules(raw: unknown): ParsedModules {
+  const issues: GenomeIssue[] = [];
+  const add = (code: GenomeIssueCode, path: string, message: string): void => { issues.push({ code, path, message }); };
+  const parsed = readModules(raw, add);
+  return { schema: parsed.schema, mode: parsed.mode, modules: parsed.modules, blocks: parsed.blocks, issues };
 }
 
 /** Classifies one screen under the 85/15 ceiling. Integer maths only: escape * 10000 vs ceiling * raw. */
@@ -143,7 +382,9 @@ export function checkGenome(files: GenomeFiles): GenomeReport {
 
   const edg = json("edg.json"), brand = json("brand.json"), data = json("data.json"), mods = json("modules.json");
   const specs = specNames.map((p) => json(p));
-  const { mode, modules, claims } = files["modules.json"] === undefined || mods === undefined ? { mode: null, modules: [], claims: new Map<string, Claim>() } : readModules(mods, add);
+  const { schema, mode, modules, blocks, claims } = files["modules.json"] === undefined || mods === undefined
+    ? { schema: null, mode: null, modules: [], blocks: [], claims: new Map<string, Claim>() }
+    : readModules(mods, add);
 
   let dna: string | null = null;
   const organs = new Map<string, string>();
@@ -171,9 +412,13 @@ export function checkGenome(files: GenomeFiles): GenomeReport {
       else owner.set(s, m.id);
       if (organs.size > 0 && !organs.has(s)) add("unknown-screen", `modules.modules[${i}].screens`, `no screen "${s}" in screens/`);
     }
-    if (mode === "live" && m.source === null) add("live-needs-source", `modules.modules[${i}].source`, `live module "${m.id}" needs a source path`);
+    const effectiveMode = m.mode ?? mode;
+    if (effectiveMode === "live" && m.screens.length > 0 && m.source === null) {
+      add("live-needs-source", `modules.modules[${i}].source`, `live module "${m.id}" needs a source path`);
+    }
   }
-  if (mode === "twin" && files["data.json"] === undefined) add("twin-needs-data", "data.json", "twin mode serves the demo from data.json; it is missing");
+  const needsTwinData = mode === "twin" || modules.some((m) => m.mode === "twin" && m.screens.length > 0);
+  if (needsTwinData && files["data.json"] === undefined) add("twin-needs-data", "data.json", "twin mode serves the demo from data.json; it is missing");
 
   const screens: ScreenVerdict[] = [];
   for (const [id, organ] of organs) {
@@ -206,5 +451,5 @@ export function checkGenome(files: GenomeFiles): GenomeReport {
       if (lock["genome"] !== digest && issues.every((i) => i.code !== "lock-mismatch")) add("lock-mismatch", "genome.lock.genome", "genome digest does not match the files");
     }
   }
-  return { ok: issues.length === 0, mode, dna, screens, issues, digest };
+  return { ok: issues.length === 0, schema, mode, dna, screens, blocks, issues, digest };
 }
