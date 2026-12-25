@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { gateFixtures } from "../test-support/gate-fixtures.ts";
 import { makeGapReceipt, parseGapLog } from "../packages/shared/index.ts";
 import { maskComments, scanSource } from "../packages/gate/index.ts";
 import type { RuleId } from "../packages/gate/index.ts";
@@ -16,11 +17,11 @@ import { EXAMPLE_APPS, loadExample } from "../bin/build-examples.ts";
 import { runGate } from "../bin/siso-ui-gate.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const FIXTURES = fileURLToPath(new URL("../packages/gate/fixtures/", import.meta.url));
+const FIXTURES = gateFixtures();
 const BIN = fileURLToPath(new URL("../bin/siso-ui-gate.ts", import.meta.url));
 const run = promisify(execFile);
 const scanFixture = async (name: string) => scanSource(`app/${name}`, await readFile(join(FIXTURES, name), "utf8"), "house-a");
-const rules = (findings: ReadonlyArray<{ rule: RuleId }>): RuleId[] => [...new Set(findings.map((f) => f.rule))].sort();
+const rules = (findings: ReadonlyArray<{ rule: RuleId }>): RuleId[] => [...new Set(findings.map((f) => f.rule))].toSorted();
 
 // ---------------------------------------------------------------- the 7 planted violations
 
@@ -168,7 +169,7 @@ function buildExamples(): string[] {
       if (name.endsWith(".tsx")) tsxFiles.push(join(".out", "examples", app, name));
     }
   }
-  return tsxFiles.sort();
+  return tsxFiles.toSorted();
 }
 
 test("PROOF A: the gate finds ZERO violations in all 10 compiled React 19 screens in .out/examples/", async () => {

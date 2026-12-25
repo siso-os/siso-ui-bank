@@ -1,5 +1,5 @@
 // record-table core: a pure state machine for multi-sort, search, filter, keyboard cursor, inline edit and CSV.
-import { compareCells, idempotencyKey, parseCellInput, plainCell, readCell, showCell, sumMinor, toMinor } from "../../contract/index.ts";
+import { assertNever, compareCells, idempotencyKey, parseCellInput, plainCell, readCell, showCell, sumMinor, toMinor } from "../../contract/index.ts";
 import type { CellValue, FieldDef, MinorUnits, Row } from "../../contract/index.ts";
 import { isStatusField } from "../shared.core.ts";
 
@@ -60,7 +60,7 @@ export function visibleRows(s: TableState): Row[] {
   const byKey = new Map(s.columns.map((f) => [f.key, f]));
   return filtered
     .map((row, index) => ({ row, index }))
-    .sort((a, b) => {
+    .toSorted((a, b) => {
       for (const k of s.sort) {
         const f = byKey.get(k.key);
         if (f === undefined) continue;
@@ -105,6 +105,7 @@ export function reduceTable(s: TableState, e: TableEvent): TableState {
       return { ...s, editing: null };
     case "ack":
       return { ...s, outbox: s.outbox.filter((c) => c.idempotencyKey !== e.idempotencyKey) };
+    default: return assertNever(e);
   }
 }
 
@@ -131,6 +132,7 @@ function onKey(s: TableState, key: NavKey): TableState {
       if (target === undefined || f === undefined || !s.editable.includes(f.key)) return s;
       return { ...s, editing: { rowId: target.id, field: f.key, draft: plainCell(f, target.values[f.key] ?? null), error: null } };
     }
+    default: return assertNever(key);
   }
 }
 

@@ -27,7 +27,7 @@
  */
 import type { RawHit } from "./craft.core.ts";
 import { craftHits } from "./craft.core.ts";
-import { GAP_ID, readModuleSeal } from "../shared/index.ts";
+import { GAP_ID, readModuleSeal } from "../shared/core/shared.api.ts";
 import type { GapInput } from "../shared/index.ts";
 
 export type RuleId = "UIB-01" | "UIB-02" | "UIB-03" | "UIB-04" | "UIB-05" | "UIB-06" | "UIB-07" | "UIB-08" | "UIB-09" | "UIB-10" | "UIB-11" | "UIB-12" | "UIB-13" | "UIB-14" | "UIB-15" | "UIB-16" | "UIB-17" | "UIB-18" | "UIB-19" | "UIB-20" | "UIB-21" | "UIB-22" | "UIB-23" | "UIB-24" | "UIB-25" | "UIB-26" | "UIB-27" | "UIB-28" | "UIB-29" | "UIB-30" | "UIB-31";
@@ -63,7 +63,7 @@ export const RULES: Readonly<Record<RuleId, { suggest: string; organ: string | n
   "UIB-25": { suggest: "use DNA elevation tokens var(--ui-shadow-card) or var(--ui-shadow-overlay) instead of neon glow shadows", organ: null },
   "UIB-26": { suggest: "use min-height: 100dvh or min-h-dvh instead of fixed 100vh, and include a viewport meta tag", organ: null },
   "UIB-27": { suggest: "remove positive tabindex (> 0); keep natural DOM focus order with 0 or -1", organ: null },
-  "UIB-28": { suggest: "add alt=\"...\" (or alt=\"\" for decorative images) on <img> and aria-label on icon-only <button>", organ: null },
+  "UIB-28": { suggest: "add alt=\"...\" (or alt=\"\" for decorative images) on images and aria-label on icon-only buttons", organ: null },
   "UIB-29": { suggest: "render structured React/DOM nodes instead of raw HTML sinks (or sanitize with a signed gap)", organ: null },
   "UIB-30": { suggest: "pair target=\"_blank\" links with rel=\"noopener noreferrer\" to block reverse tabnabbing", organ: null },
   "UIB-31": { suggest: "replace scaffold placeholder copy and stamped template clones with genuinely distinct domain layout and verified copy", organ: null },
@@ -113,19 +113,15 @@ export function maskComments(source: string): string {
 }
 
 const MONEY = /\$|price|amount|payout|total|balance|cost|fee|revenue|salary|wage|£|€/i;
-const HEX = /(^|[\s:"'`(\[,=])#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/;
+const HEX = /(^|[\s:"'`([,=])#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/;
 const FUNC_COLOR = /\b(rgba?|hsla?)\(\s*\d/;
 /** Only inside a comment opener: a string that happens to contain the phrase is not a hatch. */
 const EXCEPTION = /(?:\/\/|\/\*|<!--)\s*ui-bank-exception:?(.*)$/;
-// Built via concatenation so self-scanning packages/ with siso-ui-gate produces zero false positives.
-const RAW_HTML_SINK = new RegExp("\\bdangerously" + "SetInnerHTML\\b|\\.(?:inner|outer)" + "HTML\\s*=|\\bdocument\\." + "write\\s*\\(");
+const RAW_HTML_SINK = /\bdangerouslySetInnerHTML\b|\.(?:inner|outer)HTML\s*=|\bdocument\.write\s*\(/;
 const ANCHOR_TAG = /<a\b((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
 const BLANK_TARGET = /\btarget\s*=\s*(?:["']_blank["']|\{["']_blank["']\})/i;
 const NOOPENER_REL = /\brel\s*=\s*(?:["'][^"']*\bnoopener\b[^"']*["']|\{["'][^"']*\bnoopener\b[^"']*["']\})/i;
-const SCAFFOLD_COPY = new RegExp(
-  "\\bconcept" + " section\\b|\\bfinal copy" + " comes from\\b|\\breplace with" + " real\\b|\\bplaceholder" + " copy\\b|\\[(?:company|client|brand)" + " name\\]",
-  "i",
-);
+const SCAFFOLD_COPY = /\bconcept section\b|\bfinal copy comes from\b|\breplace with real\b|\bplaceholder copy\b|\[(?:company|client|brand) name\]/i;
 
 function detect(file: string, lines: readonly string[], sealedOrgan: boolean): RawHit[] {
   const hits: RawHit[] = [];
@@ -135,7 +131,7 @@ function detect(file: string, lines: readonly string[], sealedOrgan: boolean): R
   const bank = sealedOrgan || isBankPath(file);
   const window = (i: number, before: number, after: number): string => lines.slice(Math.max(0, i - before), i + after + 1).join("\n");
 
-  lines.forEach((line, i) => {
+  for (const [i, line] of lines.entries()) {
     const n = i + 1;
     if (ui && !bank && (/<table[\s>]/i.test(line) || /role\s*=\s*\{?["'](grid|table)["']/.test(line))) {
       hits.push({ rule: "UIB-01", line: n, message: "hand-written table/grid" });
@@ -163,7 +159,7 @@ function detect(file: string, lines: readonly string[], sealedOrgan: boolean): R
     if (ui && SCAFFOLD_COPY.test(line)) {
       hits.push({ rule: "UIB-31", line: n, message: "scaffold/placeholder copy left in UI markup" });
     }
-  });
+  }
 
   const joined = lines.join("\n");
   if (ui) {
@@ -192,9 +188,9 @@ type Hatch = { line: number; gapId: string; reason: string; rule: RuleId | null;
 
 function readHatches(lines: readonly string[]): Hatch[] {
   const out: Hatch[] = [];
-  lines.forEach((line, i) => {
+  for (const [i, line] of lines.entries()) {
     const m = EXCEPTION.exec(line);
-    if (!m) return;
+    if (!m) continue;
     const body = (m[1] ?? "").replace(/\*\/\s*\}?\s*$/, "").replace(/-->\s*$/, "").trim();
     const [first = "", ...rest] = body.split(/\s+/);
     const gapId = GAP_ID.test(first) ? first : "";
@@ -204,7 +200,7 @@ function readHatches(lines: readonly string[]): Hatch[] {
     const reason = (rule ? words.slice(1) : words).join(" ").trim();
     const problem = !gapId ? "missing or malformed gap id" : reason.length < 3 ? "missing reason" : "";
     out.push({ line: i + 1, gapId, reason, rule, valid: problem === "", problem });
-  });
+  }
   return out;
 }
 
@@ -229,8 +225,8 @@ export function scanSource(file: string, source: string, repoId = "local"): Scan
   for (const hatch of hatches) {
     if (!hatch.valid) findings.push({ rule: "UIB-07", file, line: hatch.line, message: `unsigned escape hatch: ${hatch.problem}`, suggest: RULES["UIB-07"].suggest });
   }
-  findings.sort((a, b) => a.line - b.line || (a.rule < b.rule ? -1 : 1));
-  const exceptions = [...uses.values()].sort((a, b) => a.line - b.line);
+  const ordered = findings.toSorted((a, b) => a.line - b.line || (a.rule < b.rule ? -1 : 1));
+  const exceptions = [...uses.values()].toSorted((a, b) => a.line - b.line);
   const gapInputs: GapInput[] = exceptions.map((use) => {
     const first = use.suppressed[0];
     return {
@@ -241,7 +237,7 @@ export function scanSource(file: string, source: string, repoId = "local"): Scan
       customLocWritten: Math.max(1, rawLines.length), tokensSpentEst: null,
     };
   });
-  return { file, sealed: seal.state === "valid", findings, exceptions, gapInputs };
+  return { file, sealed: seal.state === "valid", findings: ordered, exceptions, gapInputs };
 }
 
 export const isScannable = (file: string): boolean => CODE_EXT.test(file) || STYLE_EXT.test(file);

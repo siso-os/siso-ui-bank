@@ -2,7 +2,7 @@
 // all issues are reported together. The output is a resolved screen the emitters can trust.
 import { isCapability, isWriteCapability, isRecord, isList, parseCell, titleField, FieldError } from "../contract/index.ts";
 import type { Capability, FieldDef, Row } from "../contract/index.ts";
-import { ORGANS, REVERSIBILITY, isOrganId } from "../organs/index.ts";
+import { ORGANS, REVERSIBILITY, isOrganId } from "../organs/core/organs.api.ts";
 import type { MetricInput, OrganAction, OrganDef, OrganInput, RelationInput, SectionInput } from "../organs/index.ts";
 import { Issues, parseScreenSpec } from "./schema.core.ts";
 import type { Edg, EdgEntity, ScreenSpec } from "./schema.core.ts";
@@ -59,15 +59,15 @@ export function validateScreen(raw: unknown, edg: Edg): ResolvedScreen {
 
   const bind: Record<string, FieldDef> = {};
   if (organ !== null) {
-    for (const [role, rule] of Object.entries(organ.bindings)) {
-      const key = spec.bind[role];
-      if (key === undefined) { if (rule.required) issues.add("missing-binding", `screen.bind.${role}`, `${organ.id} needs a "${role}" field (${rule.kinds.join("|")})`); continue; }
-      const f = field(key, `screen.bind.${role}`);
+    for (const [binding, rule] of Object.entries(organ.bindings)) {
+      const key = spec.bind[binding];
+      if (key === undefined) { if (rule.required) issues.add("missing-binding", `screen.bind.${binding}`, `${organ.id} needs a "${binding}" field (${rule.kinds.join("|")})`); continue; }
+      const f = field(key, `screen.bind.${binding}`);
       if (f === null) continue;
-      if (!rule.kinds.includes(f.kind)) issues.add(role === "amount" ? "float-money" : "wrong-kind", `screen.bind.${role}`, `"${key}" is ${f.kind}; ${role} must be ${rule.kinds.join("|")}`);
-      else bind[role] = f;
+      if (!rule.kinds.includes(f.kind)) issues.add(binding === "amount" ? "float-money" : "wrong-kind", `screen.bind.${binding}`, `"${key}" is ${f.kind}; ${binding} must be ${rule.kinds.join("|")}`);
+      else bind[binding] = f;
     }
-    for (const role of Object.keys(spec.bind)) if (organ.bindings[role] === undefined) issues.add("unknown-key", `screen.bind.${role}`, `${organ.id} has no "${role}" binding`);
+    for (const binding of Object.keys(spec.bind)) if (organ.bindings[binding] === undefined) issues.add("unknown-key", `screen.bind.${binding}`, `${organ.id} has no "${binding}" binding`);
     if (organ.needsColumns && columns.length === 0 && spec.columns.length === 0) issues.add("missing-part", "screen.columns", `${organ.id} needs columns`);
     if (organ.needsSections && spec.sections.length === 0) issues.add("missing-part", "screen.sections", `${organ.id} needs sections`);
     if (organ.needsMetrics && spec.metrics.length === 0) issues.add("missing-part", "screen.metrics", `${organ.id} needs metrics`);

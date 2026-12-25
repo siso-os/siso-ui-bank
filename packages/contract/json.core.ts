@@ -11,7 +11,8 @@ export class ParseError extends Error {
 
 export function parseJson(text: string, label = "json"): unknown {
   try {
-    return JSON.parse(text);
+    const value: unknown = JSON.parse(text);
+    return value;
   } catch (err) {
     throw new ParseError(label, err instanceof Error ? err.message : "invalid JSON");
   }

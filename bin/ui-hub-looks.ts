@@ -6,7 +6,7 @@ import { parseJson } from "../packages/contract/index.ts";
 import { brandFromLook, compileDna, parseLooks } from "../packages/dna/index.ts";
 
 const from = process.argv[2] ?? "https://siso-ui-runs.pages.dev/looks.json";
-const text = from.startsWith("https://") ? await (await fetch(from)).text() : readFileSync(from, "utf8");
+const text = from.startsWith("https://") ? await (await fetch(from, { signal: AbortSignal.timeout(15_000) })).text() : readFileSync(from, "utf8");
 const looks = parseLooks(parseJson(text, from));
 for (const l of looks) compileDna(brandFromLook(l));
 writeFileSync(fileURLToPath(new URL("../packages/dna/looks.json", import.meta.url)), text.trim() + "\n");

@@ -1,4 +1,5 @@
-import { parseDataset, parseEdg } from "../compiler/index.ts";
+import { assertNever } from "../contract/index.ts";
+import { parseDataset, parseEdg } from "../compiler/core/compiler.api.ts";
 import type { Dataset } from "../compiler/index.ts";
 import type { CellValue, FieldDef } from "../contract/index.ts";
 
@@ -27,6 +28,7 @@ function cell(field: FieldDef, entity: string, overflow: boolean, currency: stri
       if (field.format === "email") return (overflow ? "a".repeat(64) : "studio") + "@example.test";
       return overflow ? value : value.slice(0, field.maxLength ?? value.length);
     }
+    default: return assertNever(field.kind);
   }
 }
 

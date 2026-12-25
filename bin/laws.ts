@@ -27,7 +27,8 @@ export function codeOnly(src: string): string {
     if (c === "/" && n === "*") { while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) { out += src[i] === "\n" ? "\n" : " "; i++; } out += "  "; i += 2; continue; }
     if (c === '"' || c === "'" || c === "`") {
       out += c; i++;
-      while (i < src.length && src[i] !== c && !(c !== "`" && src[i] === "\n")) {
+      while (i < src.length && src[i] !== c) {
+        if (c !== "`" && src[i] === "\n") break;
         if (src[i] === "\\") { out += "  "; i += 2; continue; }
         out += src[i] === "\n" ? "\n" : " "; i++;
       }
@@ -77,14 +78,16 @@ export function checkSource(file: string, src: string, denyTerms: readonly strin
   if (/\.tsx?$/.test(file)) {
     for (const rule of RULES) {
       if (!rule.applies(file)) continue;
-      (rule.raw === true ? raw : code).forEach((line, i) => { if (rule.re.test(line)) out.push({ file, line: i + 1, law: rule.law, issue: rule.issue }); });
+      for (const [i, line] of (rule.raw === true ? raw : code).entries()) {
+        if (rule.re.test(line)) out.push({ file, line: i + 1, law: rule.law, issue: rule.issue });
+      }
     }
     out.push(...doorFindings(file, src));
   }
-  raw.forEach((line, i) => {
+  for (const [i, line] of raw.entries()) {
     if (SECRET.test(line)) out.push({ file, line: i + 1, law: "no-secret", issue: "looks like a credential" });
     for (const term of denyTerms) if (term !== "" && line.toLowerCase().includes(term.toLowerCase())) out.push({ file, line: i + 1, law: "deny-term", issue: "private term from the deny list" });
-  });
+  }
   return out;
 }
 
@@ -99,7 +102,7 @@ export function repoFiles(root: string = ROOT): string[] {
     }
   };
   walk(root);
-  return out.sort();
+  return out.toSorted();
 }
 
 export function checkRepo(root: string = ROOT, denyTerms: readonly string[] = []): Finding[] {
@@ -107,9 +110,11 @@ export function checkRepo(root: string = ROOT, denyTerms: readonly string[] = []
   for (const file of repoFiles(root)) {
     const abs = join(root, file);
     if (statSync(abs).size > 256 * 1024) out.push({ file, line: 0, law: "blob-size", issue: "file over 256 KiB" });
-    if (!TEXT_EXT.test(file)) continue;
+    // Check source samples under the same rules as the files restored by the gate tests.
+    const sourceFile = file.startsWith("packages/gate/fixtures/") ? file.replace(/\.txt$/, "") : file;
+    if (!TEXT_EXT.test(sourceFile)) continue;
     if (file === "bin/laws.ts") continue; // holds the patterns it searches for
-    out.push(...checkSource(file, readFileSync(abs, "utf8"), denyTerms));
+    for (const finding of checkSource(sourceFile, readFileSync(abs, "utf8"), denyTerms)) out.push({ ...finding, file });
   }
   const agents = readFileSync(join(root, "AGENTS.md"));
   if (agents.byteLength > 3072) out.push({ file: "AGENTS.md", line: 0, law: "boot-bytes", issue: `AGENTS.md is ${agents.byteLength} bytes (limit 3,072)` });

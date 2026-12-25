@@ -80,7 +80,7 @@ function peak(grid: readonly number[], r: Rect, width: number, height: number): 
  * element, where k = max(3, ceil(n / 4)): the hero heading, the CTA and the page's lead field must be able to share it.
  */
 export function topQuartileThreshold(peaks: readonly number[]): number {
-  const live = peaks.filter((v) => v > 0).sort((a, b) => b - a);
+  const live = peaks.filter((v) => v > 0).toSorted((a, b) => b - a);
   return live[Math.max(3, Math.ceil(live.length / 4)) - 1] ?? live.at(-1) ?? 0;
 }
 

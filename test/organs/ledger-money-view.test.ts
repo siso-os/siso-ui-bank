@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import decimalMoney from "../fixtures/decimal-money.json" with { type: "json" };
 import { defineField } from "../../packages/contract/index.ts";
 import { barsOf, createLedger, isSealed, reconcile, reduceLedger, renderLedger, rollup, statusCounts, totals, visibleEntries } from "../../packages/organs/index.ts";
 import type { LedgerBinding, LedgerEvent, LedgerState } from "../../packages/organs/index.ts";
@@ -38,7 +39,8 @@ describe("ledger-money-view: integer money", () => {
     assert.equal(t.count, 7);
   });
   it("refuses float amounts outright", () => {
-    assert.throws(() => createLedger(BIND, [row("f", { amount: 19.99, status: "cleared", date: "2026-01-01" })]), /not integer minor units/);
+    assert.ok(Number.isFinite(decimalMoney) && !Number.isInteger(decimalMoney));
+    assert.throws(() => createLedger(BIND, [row("f", { amount: decimalMoney, status: "cleared", date: "2026-01-01" })]), /not integer minor units/);
     assert.throws(() => createLedger({ ...BIND, amount: defineField("amount", "int") }, LINES), /money_minor/);
   });
 });

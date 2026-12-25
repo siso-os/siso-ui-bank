@@ -18,7 +18,7 @@ async function collect(path: string, out: string[]): Promise<void> {
   if (info.isFile()) { if (isScannable(path)) out.push(path); return; }
   if (!info.isDirectory()) return;
   const entries = await readdir(path, { withFileTypes: true });
-  for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+  for (const entry of entries.toSorted((a, b) => (a.name < b.name ? -1 : 1))) {
     if (entry.isDirectory() && SKIP_DIRS.has(entry.name)) continue;
     await collect(join(path, entry.name), out);
   }
@@ -93,8 +93,10 @@ async function main(args: readonly string[]): Promise<number> {
 }
 
 if (import.meta.main === true) {
-  main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error: unknown) => {
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
     process.stderr.write(`siso-ui-gate: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 2;
-  });
+  }
 }

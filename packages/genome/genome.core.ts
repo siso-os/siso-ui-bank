@@ -18,8 +18,8 @@
 //  5. genome.lock: SHA-256 of every genome file, plus a digest over all of them; any edit, extra or missing
 //     file is reported.
 import { isList, isRecord, isSafeLabel, isSlug, parseJson, sha256Hex } from "../contract/index.ts";
-import { ScreenSpecError, compileApp } from "../compiler/index.ts";
-import { ContrastViolationError, DnaError } from "../dna/index.ts";
+import { ScreenSpecError, compileApp } from "../compiler/core/compiler.api.ts";
+import { ContrastViolationError, DnaError } from "../dna/core/dna.api.ts";
 
 export const MODULES_SCHEMA = "siso.modules/1";
 export const MODULES_SCHEMA_V2 = "siso.modules/2";
@@ -127,11 +127,11 @@ const V2_ROOT_KEYS: readonly string[] = ["$schema", "schema", "mode", "modules",
 const V1_MODULE_KEYS: readonly string[] = ["id", "label", "screens", "source"];
 const V2_MODULE_KEYS: readonly string[] = ["id", "label", "screens", "source", "schema", "block", "tier", "mode", "placement", "capabilities", "touchesMoney", "exitDrillCompliant"];
 const BLOCK_ONLY_KEYS: readonly string[] = ["schema", "tier", "placement", "capabilities", "touchesMoney", "exitDrillCompliant"];
-const CLAIM_KEYS: readonly string[] = ["claim", "escapeSlotLoc", "estimatedRawLoc"];
+const CLAIM_KEYS = new Set(["claim", "escapeSlotLoc", "estimatedRawLoc"]);
 
 /** The files the lock covers: everything in the genome except the lock itself, sorted. */
 export function genomeFileNames(files: GenomeFiles): string[] {
-  return Object.keys(files).filter((p) => p !== "genome.lock" && p.endsWith(".json")).sort();
+  return Object.keys(files).filter((p) => p !== "genome.lock" && p.endsWith(".json")).toSorted();
 }
 
 /** The genome.lock text for these files (what `genome lock` writes). */
@@ -141,10 +141,10 @@ export function lockGenome(files: GenomeFiles): string {
   return `${JSON.stringify({ $schema: LOCK_SCHEMA, genome: digestOf(table), files: table }, null, 2)}\n`;
 }
 
-const digestOf = (table: Readonly<Record<string, string>>): string => sha256Hex(Object.keys(table).sort().map((k) => `${k}\n${table[k] ?? ""}\n`).join(""));
+const digestOf = (table: Readonly<Record<string, string>>): string => sha256Hex(Object.keys(table).toSorted().map((k) => `${k}\n${table[k] ?? ""}\n`).join(""));
 
 const isLoc = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= LOC_MAX;
-const sortBlocks = (blocks: readonly PinnedBlock[]): PinnedBlock[] => [...blocks].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+const sortBlocks = (blocks: readonly PinnedBlock[]): PinnedBlock[] => blocks.toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 /** Parses a store block pin reference of the form "<block-id>@<major>.<minor>.<patch>". */
 export function parseBlockRef(value: unknown): BlockRef | null {
@@ -337,7 +337,7 @@ function readModules(
   } else for (const [id, c] of Object.entries(screens)) {
     const p = `modules.screens.${id}`;
     if (!isRecord(c)) { add("bad-modules", p, "expected a claim object"); continue; }
-    for (const k of Object.keys(c)) if (!CLAIM_KEYS.includes(k)) add("bad-modules", `${p}.${k}`, `unknown key "${k}"`);
+    for (const k of Object.keys(c)) if (!CLAIM_KEYS.has(k)) add("bad-modules", `${p}.${k}`, `unknown key "${k}"`);
     const claim = c["claim"] === "bank-screen" || c["claim"] === "hybrid" ? c["claim"] : null;
     if (claim === null) add("bad-modules", `${p}.claim`, "claim must be bank-screen|hybrid");
     if (!isLoc(c["escapeSlotLoc"]) || !isLoc(c["estimatedRawLoc"])) add("bad-modules", p, `escapeSlotLoc and estimatedRawLoc must be integers 0..${LOC_MAX}`);
@@ -376,7 +376,7 @@ export function checkGenome(files: GenomeFiles): GenomeReport {
     try { return parseJson(text, name); } catch (err) { add("bad-json", name, err instanceof Error ? err.message : "invalid JSON"); return undefined; }
   };
   for (const req of ["edg.json", "brand.json", "modules.json", "genome.lock"]) if (files[req] === undefined) add(req === "genome.lock" ? "lock-missing" : "missing-file", req, `${req} is required`);
-  const specNames = Object.keys(files).filter((p) => SPEC_FILE.test(p)).sort();
+  const specNames = Object.keys(files).filter((p) => SPEC_FILE.test(p)).toSorted();
   if (specNames.length === 0) add("missing-file", "screens/", "at least one screens/<id>.spec.json is required");
   for (const p of Object.keys(files)) if (p.startsWith("screens/") && !SPEC_FILE.test(p)) add("missing-file", p, "screen files must be screens/<slug>.spec.json");
 

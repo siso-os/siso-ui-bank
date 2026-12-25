@@ -2,7 +2,7 @@
 // The starter is a real compiler ScreenSpec (the shape packages/compiler parses), so the round trip
 // query -> validate -> compile works with no translation. Answers fit TOKEN_BUDGET approximate tokens;
 // the estimate is pessimistic (1 token per 3 UTF-8 bytes), so "fits the estimate" means "fits".
-import { titleCase } from "../contract/index.ts";
+import { assertNever, titleCase } from "../contract/index.ts";
 import type { CatalogOrgan } from "./organ-catalog.core.ts";
 import { organIn } from "./organ-catalog.core.ts";
 
@@ -39,9 +39,9 @@ export type Scored = { organ: CatalogOrgan; score: number; hits: string[] };
 export function scoreOrgans(catalog: readonly CatalogOrgan[], intent: string): Scored[] {
   const forms = new Set(tokens(intent).flatMap((w) => [w, singular(w)]));
   return catalog.map((organ) => {
-    const hits = Object.keys(organ.keywords).filter((k) => forms.has(k)).sort();
+    const hits = Object.keys(organ.keywords).filter((k) => forms.has(k)).toSorted();
     return { organ, score: hits.reduce((sum, k) => sum + (organ.keywords[k] ?? 0), 0), hits };
-  }).filter((s) => s.score > 0).sort((a, b) => b.score - a.score || (a.organ.id < b.organ.id ? -1 : 1));
+  }).filter((s) => s.score > 0).toSorted((a, b) => b.score - a.score || (a.organ.id < b.organ.id ? -1 : 1));
 }
 
 /** The entity id the intent is about: the first word that is not a stopword, not one of the winning organ's
@@ -100,6 +100,7 @@ export function starterSpec(organ: CatalogOrgan, entity: string, given: readonly
       for (let i = 0; i < Math.min(fields.length, 6); i += 2) sections.push({ id: `step-${sections.length + 1}`, title: `Step ${sections.length + 1}`, fields: fields.slice(i, i + 2) });
       return { ...base, sections, actions: [write("submit", "Submit", "create")] };
     }
+    default: return assertNever(organ.id);
   }
 }
 

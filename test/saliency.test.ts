@@ -39,7 +39,7 @@ test("each planted attention failure is rejected loudly", () => {
 });
 
 test("the grid is 64x64, deterministic, order independent and zero for below-fold content", () => {
-  const a = attentionGrid(clean, 390, 844), b = attentionGrid([...clean].reverse(), 390, 844);
+  const a = attentionGrid(clean, 390, 844), b = attentionGrid(clean.toReversed(), 390, 844);
   assert.equal(a.length, GRID * GRID);
   assert.deepEqual(a, b);
   assert.deepEqual(attentionGrid(clean, 390, 844), a);

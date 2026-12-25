@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { checkProbeSyntax } from "../test-support/probe.ts";
 import { auditLayout, crowdedTargets, layoutExpression, neighbourGap, orphanedRails, readLayout, textWalls, weakHierarchy } from "../packages/crucible/index.ts";
 import type { RailItem, Target, TextBlock, UicLayout } from "../packages/crucible/index.ts";
 
@@ -78,5 +79,5 @@ test("readLayout narrows collector output and fails closed", () => {
   assert.throws(() => readLayout({ ...clean, width: 0 }), /LAYOUT_INVALID/);
   assert.throws(() => readLayout({ ...clean, targets: [{ id: "x" }] }), /LAYOUT_INVALID/);
   assert.throws(() => readLayout(null), /LAYOUT_INVALID/);
-  assert.doesNotThrow(() => new Function("return " + layoutExpression(390)));
+  checkProbeSyntax(layoutExpression(390));
 });

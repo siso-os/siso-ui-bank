@@ -35,7 +35,7 @@ export async function serve(deps: Deps, input: NodeJS.ReadableStream = process.s
   for await (const line of lines) {
     if (line.trim() === "") continue;
     let message: unknown;
-    try { message = JSON.parse(line); } catch {
+    try { message = parseJson(line); } catch {
       output.write(`${JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: RPC.parse, message: "parse error" } })}\n`);
       continue;
     }
@@ -81,7 +81,7 @@ async function cli(args: readonly string[]): Promise<number> {
   if (args.includes("--log-gap")) {
     const raw = flag(args, "--log-gap") ?? "";
     let parsed: unknown;
-    try { parsed = JSON.parse(raw); } catch { process.stderr.write("--log-gap expects a JSON object\n"); return 2; }
+    try { parsed = parseJson(raw); } catch { process.stderr.write("--log-gap expects a JSON object\n"); return 2; }
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) { process.stderr.write("--log-gap expects a JSON object\n"); return 2; }
     return run("ui_bank_log_gap", Object.fromEntries(Object.entries(parsed)));
   }
@@ -91,8 +91,10 @@ async function cli(args: readonly string[]): Promise<number> {
 }
 
 if (import.meta.main === true) {
-  cli(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error: unknown) => {
+  try {
+    process.exitCode = await cli(process.argv.slice(2));
+  } catch (error) {
     process.stderr.write(`siso-ui-bank-mcp: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;
-  });
+  }
 }

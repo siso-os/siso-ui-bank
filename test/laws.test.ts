@@ -41,7 +41,7 @@ describe("laws: planted violations are caught", () => {
     assert.ok(lawsIn("packages/x/a.ts", "const v = y as any;").includes("no-any"));
     assert.ok(lawsIn("packages/x/a.ts", "const n = maybe!.length;").includes("no-non-null"));
     assert.ok(lawsIn("packages/x/a.ts", "use(list[0]!);").includes("no-non-null"));
-    assert.ok(lawsIn("packages/x/a.ts", "// @ts-" + "ignore\nx();").includes("no-suppression"));
+    assert.ok(lawsIn("packages/x/a.ts", ["// @ts", "ignore\nx();"].join("-")).includes("no-suppression"));
     assert.deepEqual(lawsIn("packages/x/a.ts", 'if (a !== b && !c) say("any! ok");'), [], "inequality, negation and strings are fine");
   });
   it(".only / .skip / .todo and fixed sleeps in tests", () => {
@@ -67,8 +67,9 @@ describe("laws: planted violations are caught", () => {
     assert.ok(lawsIn("packages/contract/x.core.ts", "return amount.toFixed(2);").includes("float-money"));
   });
   it("credentials and private deny-list terms", () => {
-    assert.ok(lawsIn("README.md", "key: sk_" + "live_abcdefghijklmnop").includes("no-secret"));
-    assert.ok(lawsIn("README.md", "-----BEGIN RSA " + "PRIVATE KEY-----").includes("no-secret"));
+    const fakeKey = ["sk", "live", "x".repeat(16)].join("_");
+    const fakeHeader = ["-----BEGIN RSA", "PRIVATE", "KEY-----"].join(" ");
+    for (const sample of [fakeKey, fakeHeader]) assert.deepEqual(lawsIn("README.md", sample), ["no-secret"]);
     assert.ok(lawsIn("examples/a/data.json", '{"client":"Zebra Holdings"}', ["zebra holdings"]).includes("deny-term"));
   });
   it("codeOnly blanks strings and comments but keeps line structure", () => {

@@ -15,7 +15,7 @@ const read = (path: string): unknown => parseJson(readFileSync(path, "utf8"), pa
 /** Reads one example app's JSON sources and compiles it in memory. */
 export function loadExample(app: string, live = false): CompiledApp {
   const dir = join(EXAMPLES, app);
-  const screens = readdirSync(join(dir, "screens")).filter((f) => f.endsWith(".spec.json")).sort().map((f) => read(join(dir, "screens", f)));
+  const screens = readdirSync(join(dir, "screens")).filter((f) => f.endsWith(".spec.json")).toSorted().map((f) => read(join(dir, "screens", f)));
   const files = readdirSync(dir);
   return compileApp({
     edg: read(join(dir, "edg.json")),
@@ -26,7 +26,7 @@ export function loadExample(app: string, live = false): CompiledApp {
   });
 }
 
-export const EXAMPLE_APPS: readonly string[] = readdirSync(EXAMPLES, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+export const EXAMPLE_APPS: readonly string[] = readdirSync(EXAMPLES, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).toSorted();
 
 if (import.meta.main === true) {
   const wanted = process.argv.slice(2);

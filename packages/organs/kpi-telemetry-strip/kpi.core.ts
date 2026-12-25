@@ -35,7 +35,7 @@ const abs = (n: bigint): bigint => (n < 0n ? -n : n);
 
 /** Computes each metric over rows ordered by `dateKey` (oldest first). */
 export function computeKpis(rows: readonly Row[], metrics: readonly MetricInput[], dateKey: string): Kpi[] {
-  const ordered = rows.map((row, i) => ({ row, i })).sort((a, b) => {
+  const ordered = rows.map((row, i) => ({ row, i })).toSorted((a, b) => {
     const da = String(a.row.values[dateKey] ?? ""), db = String(b.row.values[dateKey] ?? "");
     return da === db ? a.i - b.i : da < db ? -1 : 1;
   }).map((x) => x.row);
@@ -95,7 +95,12 @@ export interface Chart {
 
 /** 1, 2 or 5 with noughts after it: the smallest that covers `range` in four steps. */
 function tidyStep(range: bigint): bigint {
-  for (let ten = 1n; ; ten *= 10n) for (const m of [1n, 2n, 5n]) if (m * ten * 4n >= range) return m * ten;
+  const minimum = (range + 3n) / 4n;
+  const decade = 10n ** BigInt(minimum.toString().length - 1);
+  if (minimum <= decade) return decade;
+  if (minimum <= 2n * decade) return 2n * decade;
+  if (minimum <= 5n * decade) return 5n * decade;
+  return 10n * decade;
 }
 
 /** The big chart of one metric: tidy lines behind it, every period on it. All positions come from whole numbers. */
@@ -120,12 +125,12 @@ export function chart(series: readonly bigint[], floor: bigint | null, width = 1
     return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
   });
   let line = "";
-  at.forEach((p, i) => {
+  for (const [i, p] of at.entries()) {
     const q = at[i - 1];
-    if (q === undefined) { line = `M${one(p.x)} ${one(p.y)}`; return; }
+    if (q === undefined) { line = `M${one(p.x)} ${one(p.y)}`; continue; }
     const third = (p.x - q.x) / 3;
     line += ` C${one(q.x + third)} ${one(q.y + third * (slope[i - 1] ?? 0))} ${one(p.x - third)} ${one(p.y - third * (slope[i] ?? 0))} ${one(p.x)} ${one(p.y)}`;
-  });
+  }
   const start = at[0], end = at.at(-1);
   return { width, height, line, area: start === undefined || end === undefined ? "" : `${line} L${one(end.x)} ${height} L${one(start.x)} ${height} Z`, points, ticks, floorY: floor === null ? null : y(floor) };
 }

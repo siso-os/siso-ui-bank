@@ -2,7 +2,7 @@
 // landmarks and the organ markup. It is the crucible fixture and Genome v0 preview, never a product runtime.
 import { escapeHtml, titleCase } from "../contract/index.ts";
 import type { Capability } from "../contract/index.ts";
-import { emitCss } from "../dna/index.ts";
+import { emitCss } from "../dna/core/dna.api.ts";
 import type { DesignDna } from "../dna/index.ts";
 import type { OrganId } from "../organs/index.ts";
 import { screenIcon } from "./icons.core.ts";

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { launchChrome, type Browser } from "../../bin/cdp.ts";
 import { serveDir } from "../../bin/run-crucible.ts";
 import { loadExample } from "../../bin/build-examples.ts";
-import { formatMinor, formatPeriod, parseCurrency, toMinor } from "../../packages/contract/index.ts";
+import { formatMinor, formatPeriod, parseCurrency, parseJson, toMinor } from "../../packages/contract/index.ts";
 import { organInput, parseDataset, parseEdg, validateScreen } from "../../packages/compiler/index.ts";
 import { columnTotals, createLedger, createTable, ledgerBinding, reduceLedger, reduceTable, rollup, tabField, totals, visibleEntries, visibleRows, type OrganInput, type Period } from "../../packages/organs/index.ts";
 
@@ -43,7 +43,7 @@ async function open(page: string): Promise<{ run: Run; errors: string[] }> {
 
 /** what the core is given for one example screen */
 async function input(app: string, id: string): Promise<OrganInput> {
-  const at = join("examples", app), json = async (f: string): Promise<unknown> => JSON.parse(await readFile(join(at, f), "utf8"));
+  const at = join("examples", app), json = async (f: string): Promise<unknown> => parseJson(await readFile(join(at, f), "utf8"), f);
   const edg = parseEdg(await json("edg.json"));
   return organInput(validateScreen(await json(`screens/${id}.spec.json`), edg), parseDataset(await json("data.json"), edg), new Set(edg.capabilities));
 }

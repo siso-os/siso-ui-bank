@@ -73,7 +73,7 @@ SISO builds business software, with agents doing the work. **UI Bank answers one
 Learned something here that belongs in another system? Put it there too: [where a lesson goes](https://github.com/siso-os/siso-ecosystem/blob/main/GOALS/AGENT-KIT.md#where-a-lesson-goes).
 <!-- siso-systems:end -->
 
-## Packages (import only through each `index.ts`)
+## Packages (use `index.ts` or the pure `*.api.ts` entry points)
 
 | Package | What it does |
 | --- | --- |
@@ -176,7 +176,7 @@ npm run build:examples      # .out/examples/{agency-ops,atelier-os,clinic-portal
 An app is its genome: `edg.json` (EDG v2) + `brand.json` + `screens/*.spec.json` + `modules.json` (+ `data.json`, the
 digital twin), sealed by `genome.lock`. In `"mode": "twin"` every screen is served from `data.json` at zero cost;
 `"live"` swaps each module to its `source` path. A screen may claim `bank-screen` only while its escape-slot LOC
-is <= 15% of the hand-written LOC it replaces; above that it is classified `hybrid`.
+is `<= 15%` of the hand-written LOC it replaces; above that it is classified `hybrid`.
 
 ```
 npm run genome                                  # check every examples/* genome
@@ -222,7 +222,7 @@ empty, loading and error markers.
 
 Chrome fails a run above eight structural left edges clustered within 2px, below absolute Lc 75 for normal text or
 60 for large text, or on proportional numeric cells and filler copy. A 64×64 grid estimates occupied space from
-text and control rectangles. Ink outside 8–55% and quadrant imbalance above 3.5 penalise tournament scores.
+text and control rectangles. Ink outside `8–55%` and quadrant imbalance above 3.5 penalise tournament scores.
 Pass each `tortureFixtures(rawEdg)` result directly as the fourth argument to `compileScreenToHtml` for populated,
 empty, loading, error and overflow previews. The generated rows contain bigint minor units.
 
@@ -278,7 +278,7 @@ dataset text, labels or weights (several are CC-BY-NC-SA), so the pack stays com
 | Check | Where | Bites on |
 | --- | --- | --- |
 | `UIC-01` | `crucible/uicrit.core.ts` | targets under 36px, or siblings under 6px apart |
-| `UIC-02` | same | primary no stronger than its secondary (same fill and under 1.25x area, or a quieter fill) |
+| `UIC-02` | same | primary no stronger than its secondary (same fill and under `1.25x` area, or a quieter fill) |
 | `UIC-03` | same | a left edge or centre line drifting off a dominant 3+ item rail |
 | `UIC-04` | same | text over 90 characters per line (Bringhurst), or over 12 unbroken lines |
 | saliency | `crucible/saliency.core.ts` | hero heading or first primary CTA below the fold or outside the top-quartile 64x64 attention region (area, APCA delta, size, isolation, top-left bias) |

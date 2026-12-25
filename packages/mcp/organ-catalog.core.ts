@@ -1,6 +1,6 @@
 // The catalog the MCP server matches intents against: the real organ registry (packages/organs) for ids,
 // purposes and binding rules, plus the only data owned here, the intent vocabulary (3 = names it, 1 = weak hint).
-import { ORGANS, ORGAN_IDS } from "../organs/index.ts";
+import { ORGANS, ORGAN_IDS } from "../organs/core/organs.api.ts";
 import type { OrganDef, OrganId } from "../organs/index.ts";
 
 export type Weight = 1 | 2 | 3;

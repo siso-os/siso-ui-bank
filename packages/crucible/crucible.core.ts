@@ -3,8 +3,8 @@
  * reading, the pass/fail judgement and the sealed receipt. No browser, no files, no clock here;
  * bin/run-crucible.ts does the I/O and feeds results back through these functions.
  */
-import { canonicalJson, isRecord, sealOf, verifySeal, withoutSeal } from "../shared/index.ts";
-import { apcaRgb } from "../dna/index.ts";
+import { canonicalJson, isRecord, sealOf, verifySeal, withoutSeal } from "../shared/core/shared.api.ts";
+import { apcaRgb } from "../dna/core/dna.api.ts";
 import { verticalRails, inkBalance, lintMicrocopy } from "./craft.core.ts";
 import type { CraftMetrics, CraftEvidence } from "./craft.core.ts";
 import type { Seal } from "../shared/index.ts";
@@ -44,34 +44,35 @@ export type JudgedRun = PageRun & { pass: boolean; failures: string[] };
 const EVIDENCE_CAP = 10;
 export const cap = (items: readonly string[]): string[] => items.slice(0, EVIDENCE_CAP).map((s) => s.slice(0, 240));
 
-/**
- * WCAG 2.x relative luminance + contrast, as plain JS so the exact same source runs in the page and
- * in the unit test (via `new Function`). Colours are [r, g, b, a] with r/g/b 0..255, a 0..1.
- */
-export const CONTRAST_JS = `
-function parseColor(text) {
-  const m = /rgba?\\(([^)]+)\\)/.exec(text || "");
-  if (!m) return null;
-  const parts = m[1].split(/[\\s,\\/]+/).filter(Boolean).map(Number);
-  if (parts.length < 3 || parts.slice(0, 3).some((n) => !Number.isFinite(n))) return null;
-  const a = parts.length > 3 && Number.isFinite(parts[3]) ? parts[3] : 1;
-  return [parts[0], parts[1], parts[2], a];
+type Rgba = readonly [number, number, number, number];
+
+/** CSS RGB channels are 0..255 and alpha is 0..1. These functions also run inside Chrome. */
+export function parseColor(text: string): Rgba | null {
+  const channels = /rgba?\(([^)]+)\)/.exec(text)?.[1];
+  if (!channels) return null;
+  const [r, g, b, alpha] = channels.split(/[\s,/]+/).filter(Boolean).map(Number);
+  if (r === undefined || g === undefined || b === undefined || ![r, g, b].every(Number.isFinite)) return null;
+  return [r, g, b, alpha !== undefined && Number.isFinite(alpha) ? alpha : 1];
 }
-function over(top, bottom) {
+
+function over(top: Rgba, bottom: Rgba): Rgba {
   const a = top[3] + bottom[3] * (1 - top[3]);
   if (a === 0) return [0, 0, 0, 0];
-  const mix = (i) => (top[i] * top[3] + bottom[i] * bottom[3] * (1 - top[3])) / a;
+  const mix = (i: 0 | 1 | 2) => (top[i] * top[3] + bottom[i] * bottom[3] * (1 - top[3])) / a;
   return [mix(0), mix(1), mix(2), a];
 }
-function luminance(c) {
-  const ch = (v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+
+function luminance(c: Rgba): number {
+  const ch = (v: number) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
   return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
 }
-function contrastRatio(fg, bg) {
+
+export function contrastRatio(fg: Rgba, bg: Rgba): number {
   const a = luminance(fg), b = luminance(bg);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
-`;
+
+export const CONTRAST_JS = [parseColor, over, luminance, contrastRatio].map((fn) => fn.toString()).join("\n");
 
 export const INTERACTIVE_SELECTOR = [
   "a[href]", "button", 'input:not([type="hidden"])', "select", "textarea", "summary",
@@ -244,7 +245,7 @@ export function readMeasure(value: unknown): RawMeasure {
 export const horizontalOverflow = (m: Pick<RawMeasure, "scrollWidth" | "innerWidth" | "viewportWidth">): number =>
   Math.max(m.scrollWidth - m.innerWidth, m.scrollWidth - m.viewportWidth);
 
-const INTERACTIVE_ROLES = new Set(["button", "link", "textbox", "searchbox", "combobox", "listbox", "checkbox", "radio", "switch", "slider", "spinbutton", "menuitem", "menuitemcheckbox", "menuitemradio", "tab", "option", "treeitem"]);
+const AX_CONTROL_TYPES = new Set(["button", "link", "textbox", "searchbox", "combobox", "listbox", "checkbox", "radio", "switch", "slider", "spinbutton", "menuitem", "menuitemcheckbox", "menuitemradio", "tab", "option", "treeitem"]);
 
 /** Reads Accessibility.getFullAXTree output: interactive, non-ignored nodes whose computed name is empty. */
 export function missingAxLabels(tree: unknown): string[] {
@@ -252,11 +253,11 @@ export function missingAxLabels(tree: unknown): string[] {
   const out: string[] = [];
   for (const node of nodes) {
     if (!isRecord(node) || node["ignored"] === true) continue;
-    const role = isRecord(node["role"]) ? node["role"]["value"] : undefined;
-    if (typeof role !== "string" || !INTERACTIVE_ROLES.has(role)) continue;
+    const controlType = isRecord(node["role"]) ? node["role"]["value"] : undefined;
+    if (typeof controlType !== "string" || !AX_CONTROL_TYPES.has(controlType)) continue;
     const name = isRecord(node["name"]) ? node["name"]["value"] : undefined;
     if (typeof name === "string" && name.trim() !== "") continue;
-    out.push(`${role} (axNode ${String(node["nodeId"] ?? "?")}, dom ${String(node["backendDOMNodeId"] ?? "?")})`);
+    out.push(`${controlType} (axNode ${String(node["nodeId"] ?? "?")}, dom ${String(node["backendDOMNodeId"] ?? "?")})`);
   }
   return out;
 }
@@ -306,7 +307,7 @@ export function buildReceipt(
   opts?: { viewports?: readonly Viewport[]; themes?: readonly Theme[] },
 ): CrucibleReceipt {
   const themeOrder = (t: Theme | undefined): number => (t === "light" ? 0 : t === "dark" ? 1 : -1);
-  const sorted = [...runs].sort((a, b) => (
+  const sorted = runs.toSorted((a, b) => (
     a.page !== b.page ? (a.page < b.page ? -1 : 1)
       : a.viewport !== b.viewport ? Number(a.viewport) - Number(b.viewport)
         : themeOrder(a.theme) - themeOrder(b.theme)

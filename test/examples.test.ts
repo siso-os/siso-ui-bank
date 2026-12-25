@@ -30,7 +30,7 @@ describe("examples: three multi-organ apps from tiny JSON", () => {
       const pages = Object.entries(compiled.files).filter(([n]) => n.endsWith(".html") && n !== "index.html");
       it(`uses the ${want.dna} DNA and exactly its organs`, () => {
         assert.equal(compiled.dna.id, want.dna);
-        assert.deepEqual(pages.map(([, html]) => organOf(html)).sort(), [...want.organs].sort());
+        assert.deepEqual(pages.map(([, html]) => organOf(html)).toSorted(), want.organs.toSorted());
         for (const [, html] of pages) assert.ok(html.includes(`data-dna="${want.dna}"`));
       });
       it("every page is complete, landmarked, responsive and has a React twin", () => {

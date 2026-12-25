@@ -15,8 +15,8 @@ export function emitTokens(dna: DesignDna): string {
     `--ui-tracking: ${dna.fonts.tracking};`,
     `--ui-label-case: ${dna.fonts.labelCase};`,
   );
-  dna.type.forEach((size, i) => lines.push(`--ui-step-${i - 1 < 0 ? "n1" : i - 1}: ${size};`));
-  dna.space.forEach((size, i) => lines.push(`--ui-space-${i + 1}: ${size};`));
+  for (const [i, size] of dna.type.entries()) lines.push(`--ui-step-${i - 1 < 0 ? "n1" : i - 1}: ${size};`);
+  for (const [i, size] of dna.space.entries()) lines.push(`--ui-space-${i + 1}: ${size};`);
   lines.push(
     `--ui-control: ${dna.control};`,
     `--ui-row: ${dna.rowHeight};`,
@@ -28,6 +28,7 @@ export function emitTokens(dna: DesignDna): string {
     `--ui-border-width: ${dna.borderWidth};`,
     `--ui-card-border: ${dna.cardBorder === "none" ? "0px solid transparent" : `${dna.borderWidth} solid var(--ui-${dna.cardBorder})`};`,
     `--ui-shadow-card: ${dna.shadow.card};`,
+    "--ui-shadow-dock: 0 10px 30px rgb(0 0 0 / 0.18);",
     `--ui-shadow-overlay: ${dna.shadow.overlay};`,
     `--ui-duration: ${dna.motion.duration};`,
     `--ui-micro-hover: ${dna.motion.microHover};`,

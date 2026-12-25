@@ -2,12 +2,12 @@
 // they must have), which spec parts it reads, and its renderer and stylesheet.
 import type { FieldKind } from "../contract/index.ts";
 import type { OrganInput } from "./shared.core.ts";
-import { RECORD_TABLE_CSS, renderRecordTable } from "./record-table/index.ts";
-import { LEDGER_CSS, renderLedger } from "./ledger-money-view/index.ts";
-import { DRAWER_CSS, renderDrawer } from "./entity-detail-drawer/index.ts";
-import { APPROVAL_CSS, renderApprovalQueue } from "./approval-queue/index.ts";
-import { KPI_CSS, renderKpiStrip } from "./kpi-telemetry-strip/index.ts";
-import { WIZARD_CSS, renderWizard } from "./form-wizard/index.ts";
+import { RECORD_TABLE_CSS, renderRecordTable } from "./record-table/render.core.ts";
+import { LEDGER_CSS, renderLedger } from "./ledger-money-view/render.core.ts";
+import { DRAWER_CSS, renderDrawer } from "./entity-detail-drawer/render.core.ts";
+import { APPROVAL_CSS, renderApprovalQueue } from "./approval-queue/render.core.ts";
+import { KPI_CSS, renderKpiStrip } from "./kpi-telemetry-strip/render.core.ts";
+import { WIZARD_CSS, renderWizard } from "./form-wizard/render.core.ts";
 
 export const ORGAN_IDS = ["record-table", "ledger-money-view", "entity-detail-drawer", "approval-queue", "kpi-telemetry-strip", "form-wizard"] as const;
 export type OrganId = (typeof ORGAN_IDS)[number];

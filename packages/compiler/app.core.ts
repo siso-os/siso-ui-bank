@@ -1,6 +1,6 @@
 // A whole client app from three tiny inputs: edg.json, brand.json and screens/*.spec.json (+ optional data.json).
 // Returns every page and React module as strings; writing them anywhere is the caller's job.
-import { compileDna, isLookId, isPresetId, look, parseBrandDna, preset } from "../dna/index.ts";
+import { compileDna, isLookId, isPresetId, look, parseBrandDna, preset } from "../dna/core/dna.api.ts";
 import type { DesignDna } from "../dna/index.ts";
 import { escapeHtml, isRecord, titleCase } from "../contract/index.ts";
 import { compileScreenToHtml } from "./emit-html.core.ts";

@@ -1,6 +1,6 @@
 // Bedrock EDG v2 (the one EDG for every SISO repo) and ScreenSpec, parsed strictly. Unknown keys, floats,
 // unsafe text and bad shapes are collected as typed issues and thrown together (fail closed, all at once).
-import { EdgSpecError, ENTITY_KEYS, FIELD_OPTIONS, FIELD_TYPES, GRAPH_KEYS, parseGraph, SENSITIVITIES } from "../edg/index.ts";
+import { EdgSpecError, ENTITY_KEYS, FIELD_OPTIONS, FIELD_TYPES, GRAPH_KEYS, parseGraph, SENSITIVITIES } from "../edg/graph.contract.api.ts";
 import { ACTIONS, defineField, isList, isRecord, isSafeLabel, isSlug, parseCapability, parseCurrency, titleCase } from "../contract/index.ts";
 import type { Capability, CurrencyCode, FieldDef, FieldKind } from "../contract/index.ts";
 
@@ -253,7 +253,7 @@ export function parseEdg(raw: unknown): Edg {
   }
   if (issues.list.length === 0) askBedrock(raw, issues);
   issues.done();
-  return { name, tenant, capabilities: [...capabilities].sort(), entities };
+  return { name, tenant, capabilities: [...capabilities].toSorted(), entities };
 }
 
 const SCREEN_KEYS = ["$schema", "id", "title", "organ", "entity", "capability", "columns", "sections", "editable", "bind", "metrics", "relations", "actions", "escapeSlots"] as const;

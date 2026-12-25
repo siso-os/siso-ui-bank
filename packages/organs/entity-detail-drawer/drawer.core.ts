@@ -1,5 +1,6 @@
 // entity-detail-drawer core: open/close/load lifecycle with explicit loading, empty and error states,
 // tab selection and the focus-trap arithmetic a host app wires to the DOM.
+import { assertNever } from "../../contract/index.ts";
 import type { Row } from "../../contract/index.ts";
 
 export type DrawerStatus = "closed" | "loading" | "ready" | "empty" | "error";
@@ -51,6 +52,7 @@ export function reduceDrawer(s: DrawerState, e: DrawerEvent): DrawerState {
     case "key":
     case "close":
       return s.status === "closed" ? s : closed(s);
+    default: return assertNever(e);
   }
 }
 

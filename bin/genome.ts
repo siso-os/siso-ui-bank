@@ -23,7 +23,7 @@ export function readGenome(dir: string): GenomeFiles {
   return out;
 }
 
-export const exampleDirs = (): string[] => readdirSync(join(ROOT, "examples"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(ROOT, "examples", d.name)).sort();
+export const exampleDirs = (): string[] => readdirSync(join(ROOT, "examples"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(ROOT, "examples", d.name)).toSorted();
 
 export function describeReport(dir: string, r: GenomeReport): string {
   const blockTag = r.blocks.length > 0 ? ` blocks=${r.blocks.length}` : "";

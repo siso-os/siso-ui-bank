@@ -12,12 +12,17 @@ const UNSAFE_LABEL: readonly RegExp[] = [
   /data\s*:\s*text\/html/i,
   /\bon[a-z]+\s*=/i, // inline event handlers
   /&#?[a-z0-9]+;/i, // pre-encoded entities smuggling markup
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u2028\u2029]/, // control characters
+  /[\u2028\u2029]/, // line and paragraph separators
 ];
 
 /** True when an author-supplied label or prop is plain text with no markup, script or handler. */
 export function isSafeLabel(text: string): boolean {
-  return text.length <= 200 && !UNSAFE_LABEL.some((re) => re.test(text));
+  if (text.length > 200 || UNSAFE_LABEL.some((re) => re.test(text))) return false;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code === 127 || (code < 32 && code !== 9 && code !== 10 && code !== 13)) return false;
+  }
+  return true;
 }
 
 /** A slug for ids and test ids: lowercase letters, digits and dashes. */

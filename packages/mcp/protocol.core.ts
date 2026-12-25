@@ -1,7 +1,7 @@
 // MCP over JSON-RPC 2.0: initialize, ping, tools/list, tools/call. The four tools are the whole agent surface
 // of the Bank. The organ catalog, file access and the clock arrive through `Deps`, so this module has no I/O of
 // its own; tests drive it directly and over a real stdio pipe (bin/siso-ui-bank-mcp.ts).
-import { checkGapInput, isRecord, makeGapReceipt, parseGapLog } from "../shared/index.ts";
+import { checkGapInput, isRecord, makeGapReceipt, parseGapLog } from "../shared/core/shared.api.ts";
 import type { CatalogOrgan } from "./organ-catalog.core.ts";
 import type { GapReceipt } from "../shared/index.ts";
 import { queryBank } from "./query.core.ts";

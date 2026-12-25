@@ -1,5 +1,5 @@
 // Shared organ vocabulary: the input every renderer reads, actions with capabilities, and tiny HTML helpers.
-import { escapeHtml, plainCell, readCell, showCell } from "../contract/index.ts";
+import { escapeHtml, showCell } from "../contract/index.ts";
 import type { Capability, CellValue, FieldDef, Row } from "../contract/index.ts";
 
 export const REVERSIBILITY = ["reversible", "money", "one_way_door"] as const;
@@ -84,7 +84,7 @@ export const isFigure = (f: FieldDef): boolean => f.kind === "money_minor" || f.
 export const isStatusField = (f: FieldDef): boolean => f.kind === "enum" && /(^|_)(health|risk|stage|state|status)$/.test(f.key);
 
 /** A status as a soft chip with a dot. `text` is already escaped. */
-export const chip = (value: string, text: string): string => `<span class="ui-chip ui-chip--${chipTone(value)}">${text}</span>`;
+const chip = (value: string, text: string): string => `<span class="ui-chip ui-chip--${chipTone(value)}">${text}</span>`;
 
 /** Up to two letters that stand for a name, for the tile beside it. */
 export const initials = (name: string): string => name.split(/[^\p{L}\p{N}]+/u).filter((w) => w !== "" && !/^(and|of|the)$/i.test(w)).slice(0, 2).map((w) => (Array.from(w)[0] ?? "").toUpperCase()).join("");
@@ -96,7 +96,6 @@ export const inputLabel = (f: FieldDef): string => (f.unit === "count" ? f.label
 export const show = (f: FieldDef, row: Row): string => escapeHtml(showCell(f, row));
 /** The cell as a reader sees it: a status is a chip, everything else is its text. */
 export const cell = (f: FieldDef, row: Row): string => (isStatusField(f) && cellOf(row, f.key) !== null ? chip(String(cellOf(row, f.key)), show(f, row)) : show(f, row));
-export const plain = (f: FieldDef, row: Row): string => escapeHtml(plainCell(f, readCell(f, row)));
 
 /** Attribute list from pairs; values are escaped, null/false pairs are dropped. */
 export function attrs(pairs: Readonly<Record<string, string | number | boolean | null>>): string {

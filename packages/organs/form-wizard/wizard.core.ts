@@ -1,6 +1,6 @@
 // form-wizard core: typed per-step validation, forward-only-when-valid navigation, draft JSON round trip and
 // a deterministic submit payload whose Idempotency-Key is a hash of the canonical values.
-import { canonicalJson, idempotencyKey, isRecord, parseCellInput, parseJson } from "../../contract/index.ts";
+import { assertNever, canonicalJson, idempotencyKey, isRecord, parseCellInput, parseJson } from "../../contract/index.ts";
 import type { CellValue, FieldDef } from "../../contract/index.ts";
 import type { SectionInput } from "../shared.core.ts";
 
@@ -76,6 +76,7 @@ export function reduceWizard(s: WizardState, e: WizardEvent): WizardState {
       const body = canonicalJson(values);
       return { ...s, errors: {}, submitted: { values, body, idempotencyKey: idempotencyKey(e.scope, values) } };
     }
+    default: return assertNever(e);
   }
 }
 

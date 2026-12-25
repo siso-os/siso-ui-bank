@@ -1,4 +1,5 @@
 // The typed field model every organ reads: kinds, cell values, parsing, display, ordering and input validation.
+import { assertNever } from "./exhaustive.core.ts";
 import { formatBasisPoints, formatMinor, minorToPlain, parseMajorInput, toMinor, MoneyError } from "./money.core.ts";
 import type { CurrencyCode, MinorUnits } from "./money.core.ts";
 import { formatIsoDate, isIsoDate } from "./date.core.ts";
@@ -96,6 +97,7 @@ export function parseCell(f: FieldDef, raw: unknown): CellValue {
     case "ref":
       if (typeof raw !== "string") throw new FieldError(`${f.key}: not a string`);
       return raw;
+    default: return assertNever(f.kind);
   }
 }
 
@@ -188,6 +190,7 @@ export function parseCellInput(f: FieldDef, text: string): InputResult {
       if (f.maxLength !== null && t.length > f.maxLength) return { ok: false, error: `${f.label} must be at most ${f.maxLength} characters` };
       if (f.format === "email" && !EMAIL.test(t)) return { ok: false, error: `${f.label} must be an email address` };
       return { ok: true, value: t };
+    default: return assertNever(f.kind);
   }
 }
 

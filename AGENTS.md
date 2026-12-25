@@ -1,7 +1,7 @@
 # siso-ui-bank: commands, walls, layout
 
 A `pack` (`ECOSYSTEM.role.json`): Design DNA, screen compiler, six organs, App Genome, MCP, gate, crucible.
-Node >= 22.18 runs `.ts` directly. Zero runtime deps; dev tools exact-pinned.
+Node >= 22.18 runs `.ts`. Zero runtime deps; dev tools exact-pinned.
 
 ## Commands
 
@@ -9,7 +9,7 @@ Node >= 22.18 runs `.ts` directly. Zero runtime deps; dev tools exact-pinned.
 - `npm run build:examples`: compile `examples/*` into `.out/examples/` (HTML + sealed React .tsx).
 - `npm run genome`: verify every example App Genome (`bin/genome.ts check|lock`).
 - `npm run gate -- <path>`: gate, 31 rules UIB-01..31; `siso-ui-gate --self-test` = 11/11. `npm run mcp`.
-- `npm run crucible:examples`: Chrome, 390/768/1440 x light/dark; sha256 seal, HMAC if `SISO_CRUCIBLE_KEY`.
+- `npm run crucible:examples`: Chrome, `390/768/1440` in light/dark; sha256 seal, HMAC if `SISO_CRUCIBLE_KEY`.
 - DNA v2 uses OKLCH + APCA. `node bin/ui-dna-extract.ts samples.json` emits a brand.
 - `bin/ui-tournament.ts`: 50 variants in Chrome (`spells/ui-sorcery/SPELL.md`). Cold-Living 73-pair deck
   is synthetic; real deck pending.
@@ -17,7 +17,7 @@ Node >= 22.18 runs `.ts` directly. Zero runtime deps; dev tools exact-pinned.
 
 ## Walls
 
-1. Import another package only through its door: `packages/<pkg>/index.ts`.
+1. Cross packages via `index.ts` or pure `*.api.ts` doors only.
 2. `*.core.ts` is pure: no clock, randomness, I/O or `node:` imports. I/O lives in `bin/` only.
 3. Untrusted JSON enters via `parseJson` / `parseEdg` / `parseScreenSpec` / `parseBrandDna`; all fail closed.
    `edg.json` is Bedrock EDG v2. `packages/edg/spec.ts` is Bedrock's, kept in step by a job: fix it there

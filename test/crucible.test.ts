@@ -2,6 +2,7 @@
 // loopback server and the page matrix. The real-Chrome half runs in `npm run crucible:examples`
 // (test/chrome/*.chrome.ts + bin/run-crucible.ts).
 import assert from "node:assert/strict";
+import { checkProbeSyntax } from "../test-support/probe.ts";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { get } from "node:http";
@@ -9,18 +10,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildReceipt, CONTRAST_JS, horizontalOverflow, isTheme, judge, measureExpression, missingAxLabels, pageStem, readMeasure, THEMES, verifyReceipt, VIEWPORTS } from "../packages/crucible/index.ts";
+import { buildReceipt, contrastRatio, parseColor, horizontalOverflow, isTheme, judge, measureExpression, missingAxLabels, pageStem, readMeasure, THEMES, verifyReceipt, VIEWPORTS } from "../packages/crucible/index.ts";
 import type { JudgedRun, PageRun, Theme } from "../packages/crucible/index.ts";
 import { buildCruciblePages, checkControls, checkReceipt, parseCrucibleArgs, serveDir } from "../bin/run-crucible.ts";
 
 const FIXTURES = fileURLToPath(new URL("../packages/crucible/fixtures/", import.meta.url));
 
 // ---------------------------------------------------------------- pure half
-
-const contrastFn: unknown = new Function("fg", "bg", `${CONTRAST_JS}; return contrastRatio(fg, bg);`);
-const parseFn: unknown = new Function("t", `${CONTRAST_JS}; return parseColor(t);`);
-const contrastRatio = (fg: number[], bg: number[]): number => { const v: unknown = typeof contrastFn === "function" ? contrastFn(fg, bg) : NaN; return typeof v === "number" ? v : NaN; };
-const parseColor = (t: string): unknown => (typeof parseFn === "function" ? parseFn(t) : undefined);
 
 test("contrast: the in-page WCAG maths (same source Chrome runs) matches known ratios", () => {
   assert.equal(Math.round(contrastRatio([0, 0, 0, 1], [255, 255, 255, 1]) * 100) / 100, 21);
@@ -98,6 +94,11 @@ test("loopback server refuses path traversal", async () => {
     const ok = await fetch(`${server.origin}/clean.html`);
     assert.equal(ok.status, 200);
     await ok.arrayBuffer();
+    for (const [path, expected] of [["/%zz", 400], ["/missing.html", 404]] as const) {
+      const response = await fetch(server.origin + path, { signal: AbortSignal.timeout(5_000) });
+      assert.equal(response.status, expected);
+      await response.arrayBuffer();
+    }
     // Raw request: fetch() would normalise the dot segments away before they reach the server.
     const status = await new Promise<number | undefined>((done, fail) => {
       get(`${server.origin}/..%2f..%2fcrucible.core.ts`, (res) => { res.resume(); done(res.statusCode); }).on("error", fail);
@@ -110,7 +111,8 @@ test("loopback server refuses path traversal", async () => {
 
 test("probe: the in-page script parses and checks viewport, ancestor clipping, broken images and visually-hidden focus traps", () => {
   const src = measureExpression(390);
-  assert.doesNotThrow(() => new Function(`return ${src};`));
+  checkProbeSyntax(src);
+  assert.throws(() => checkProbeSyntax(src + ")"), /SyntaxError/);
   for (const needle of ["Math.min(window.innerWidth, 390)", "clipped by ", "inside visually-hidden ", "label clipped ", "first-contentful-paint", "img.complete && img.naturalWidth === 0", "img.decode", "brokenImageItems"]) assert.ok(src.includes(needle), needle);
 });
 

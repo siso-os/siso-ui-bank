@@ -5,6 +5,7 @@
  *
  * Pure: the clock and the seal key come in as arguments.
  */
+import { parseJson } from "../contract/index.ts";
 import { isRecord, isSeal, sealOf, sha256Hex, canonicalJson, verifySeal, withoutSeal } from "./seal.core.ts";
 import type { Seal } from "./seal.core.ts";
 
@@ -47,7 +48,7 @@ const SECRET_SHAPES = [/\bsk-[A-Za-z0-9_-]{16,}/, /\bgh[pousr]_[A-Za-z0-9]{20,}/
 
 export const looksSecret = (text: string): boolean => SECRET_SHAPES.some((shape) => shape.test(text));
 
-function text(errors: FieldError[], input: Record<string, unknown>, key: string, min: number, max: number): string {
+function readText(errors: FieldError[], input: Record<string, unknown>, key: string, min: number, max: number): string {
   const value = input[key];
   if (typeof value !== "string") { errors.push({ path: `$.${key}`, message: "must be a string" }); return ""; }
   const trimmed = value.trim();
@@ -70,10 +71,10 @@ function count(errors: FieldError[], input: Record<string, unknown>, key: string
 export function checkGapInput(input: unknown): Checked<GapInput> {
   if (!isRecord(input)) return { ok: false, errors: [{ path: "$", message: "must be an object" }] };
   const errors: FieldError[] = [];
-  const repoId = text(errors, input, "repoId", 1, 96);
+  const repoId = readText(errors, input, "repoId", 1, 96);
   if (repoId && !REPO_ID.test(repoId)) errors.push({ path: "$.repoId", message: "must match [A-Za-z0-9][A-Za-z0-9._/-]*" });
-  const screenIntent = text(errors, input, "screenIntent", 3, 200);
-  const reason = text(errors, input, "reason", 3, 500);
+  const screenIntent = readText(errors, input, "screenIntent", 3, 200);
+  const reason = readText(errors, input, "reason", 3, 500);
   const customLocWritten = count(errors, input, "customLocWritten", false) ?? 0;
   const tokensSpentEst = count(errors, input, "tokensSpentEst", true);
   const blocked = input["blockedOrgan"];
@@ -139,13 +140,13 @@ export function parseGapReceipt(value: unknown, key?: string): Checked<GapReceip
 export function parseGapLog(text: string, key?: string): { receipts: GapReceipt[]; rejected: Array<{ line: number; errors: FieldError[] }> } {
   const receipts: GapReceipt[] = [];
   const rejected: Array<{ line: number; errors: FieldError[] }> = [];
-  text.split("\n").forEach((line, index) => {
-    if (line.trim() === "") return;
+  for (const [index, line] of text.split("\n").entries()) {
+    if (line.trim() === "") continue;
     let value: unknown;
-    try { value = JSON.parse(line); } catch { rejected.push({ line: index + 1, errors: [{ path: "$", message: "not JSON" }] }); return; }
+    try { value = parseJson(line); } catch { rejected.push({ line: index + 1, errors: [{ path: "$", message: "not JSON" }] }); continue; }
     const parsed = parseGapReceipt(value, key);
     if (parsed.ok) receipts.push(parsed.value);
     else rejected.push({ line: index + 1, errors: parsed.errors });
-  });
+  }
   return { receipts, rejected };
 }

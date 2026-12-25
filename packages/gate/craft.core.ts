@@ -1,5 +1,5 @@
 // Lexical checks over comment-masked source. Match whole declarations and tags across line breaks.
-import { apcaRgb, concentricRadius } from "../dna/index.ts";
+import { apcaRgb, concentricRadius } from "../dna/core/dna.api.ts";
 import type { RuleId } from "./ui-bank-gate.core.ts";
 
 export type RawHit = { rule: RuleId; line: number; message: string };
@@ -144,7 +144,7 @@ export function craftHits(source: string, dna: boolean, sealed: boolean, legacyL
   find("UIB-09", /\btransition-all\b|\btransition(?:-?property)?\s*:\s*[^;{}\n]*?\ball\b/gi, "transition animates all properties");
   find("UIB-10", /\bhover:font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black|\[\d+\])|:hover[^{}]*\{[^{}]*?\bfont-?weight\s*:/gi, "hover changes font weight");
   find("UIB-12", /\bon(?:paste|copy)\s*=\s*[^;]{0,240}?\.preventDefault\s*\(/gi, "blocked clipboard operation");
-  find("UIB-12", /(?:[.#\[][\w-]*(?:data|record|value|amount|identifier|[-_]id\b)|[.#]id\b|\b(?:td|dd|code|pre)\b)[^{};]*\{[^{}]*?user-?select\s*:\s*["']?none\b/gi, "blocked data selection");
+  find("UIB-12", /(?:[.#[][\w-]*(?:data|record|value|amount|identifier|[-_]id\b)|[.#]id\b|\b(?:td|dd|code|pre)\b)[^{};]*\{[^{}]*?user-?select\s*:\s*["']?none\b/gi, "blocked data selection");
 
   // UIB-16: Emil Kowalski deterministic slop. Entrances start near scale(0.95), never scale(0).
   find("UIB-16", /\bscale\(\s*0(?:\.0+)?\s*\)|\bscale\s*:\s*["']?0(?![\d.%\w])|(?<![\w-])scale-[0](?![\w.-])/gi, "zero-scale entrance");
@@ -211,7 +211,7 @@ export function craftHits(source: string, dna: boolean, sealed: boolean, legacyL
     }
     // UIB-28: Missing <img> alt text or unlabelled icon-only <button> (deterministic a11y).
     if (/^img$/i.test(name) && !/\balt\s*=|\{\s*\.\.\.|aria-hidden\s*=\s*["']?true["']?|role\s*=\s*["']?(?:presentation|none)["']?/i.test(attrs)) {
-      add("UIB-28", m.index, "<img> missing alt attribute");
+      add("UIB-28", m.index, "image missing alt attribute");
     }
     if (/^button$/i.test(name) && !attrs.endsWith("/") && !/\b(?:aria-label|aria-labelledby|title)\s*=|\{\s*\.\.\./i.test(attrs)) {
       const closeIdx = source.indexOf("</" + name + ">", m.index + m[0].length);
@@ -288,7 +288,7 @@ const GEOMETRY_RE = new RegExp("(?<![\\w-])(?:" + GEOMETRY + ")(?![\\w-])", "i")
 const STEPPED = /\bsteps?\(|\bstep-(?:start|end)\b|cubic-bezier\(\s*0\s*,\s*0\s*,\s*1\s*,\s*1\s*\)/i;
 
 /** UIB-21 .. UIB-23 over transitions, keyframes and animate props. Literal values only: tokens are the DNA's business. */
-export function motionHits(source: string): { rule: "UIB-22" | "UIB-23"; offset: number; message: string }[] {
+function motionHits(source: string): { rule: "UIB-22" | "UIB-23"; offset: number; message: string }[] {
   const calm = withoutReducedMotion(source);
   const out: { rule: "UIB-22" | "UIB-23"; offset: number; message: string }[] = [];
   for (const m of calm.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -348,7 +348,7 @@ const CONFIRM_TEXT = /^\s*(?:yes|accept|agree|confirm|continue|subscribe|upgrade
 const CONFIRM_CLASS = /(?:^|[-_ ])(?:primary|confirm|accept|cta|subscribe)(?:$|[-_ ])/i;
 
 /** UIB-21: a decline control styled below readable APCA, faint, or tiny beside a prominent confirm. */
-export function darkPatternHits(source: string): Spot[] {
+function darkPatternHits(source: string): Spot[] {
   const calm = withoutReducedMotion(source);
   const vars = new Map<string, string>();
   for (const m of calm.matchAll(/(--[\w-]+)\s*:\s*([^;{}]+)/g)) vars.set(m[1] ?? "", (m[2] ?? "").trim());
