@@ -66,9 +66,9 @@ SISO builds business software, with agents doing the work. **UI Bank answers one
 
 | Next to it | What UI Bank gives or gets | Today |
 |---|---|---|
-| [Bedrock](https://github.com/siso-os/siso-ecosystem) | Gets: the data model a screen is compiled from | joined |
 | [UI Hub](https://ui.sisolabs.space) | Gets: the look and the rules for a compiled screen | joined |
 | [UI Hub](https://ui.sisolabs.space) | Gives: whole working apps, to try a look on | joined |
+| [Bedrock](https://github.com/siso-os/siso-ecosystem) | Gets: the data model a screen is compiled from | half built |
 
 Learned something here that belongs in another system? Put it there too: [where a lesson goes](https://github.com/siso-os/siso-ecosystem/blob/main/GOALS/AGENT-KIT.md#where-a-lesson-goes).
 <!-- siso-systems:end -->
