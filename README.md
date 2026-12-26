@@ -1,3 +1,9 @@
+> [!IMPORTANT]
+> **Moved to [siso-os/great-library](https://github.com/siso-os/great-library)** (MIT).
+> This repository has been consolidated into [`catalogs/ui-hub/`](https://github.com/siso-os/great-library/tree/main/catalogs/ui-hub) and [`engines/ui-hub/`](https://github.com/siso-os/great-library/tree/main/engines/ui-hub).
+> Consolidated commit pinned in [`SOURCES.json`](https://github.com/siso-os/great-library/blob/main/SOURCES.json): [`5f435eccf5`](https://github.com/siso-os/siso-ui-bank/commit/5f435eccf5949f5112f15a3fbcb342afba643466).
+> Active development, issues, and pull requests now live in `siso-os/great-library`; this legacy repository is frozen for archival.
+
 # siso-ui-bank
 
 [![CI](https://github.com/siso-os/siso-ui-bank/actions/workflows/ci.yml/badge.svg)](https://github.com/siso-os/siso-ui-bank/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
